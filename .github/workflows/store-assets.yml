@@ -1,0 +1,43 @@
+name: Store graphics
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'block-bazaar/index.html'
+      - 'privacy.html'
+      - 'tools/store_assets.py'
+      - '.github/workflows/store-assets.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  graphics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install tools
+        run: |
+          pip install pillow playwright
+          python -m playwright install --with-deps chromium
+          curl -sSfL -o Poppins-Bold.ttf https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-Bold.ttf
+
+      - name: Make store graphics
+        run: |
+          cp privacy.html block-bazaar/privacy.html
+          python tools/store_assets.py . store Poppins-Bold.ttf
+
+      - name: Save to the site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store block-bazaar/privacy.html
+          git diff --cached --quiet || git commit -m "Update store graphics"
+          git push
