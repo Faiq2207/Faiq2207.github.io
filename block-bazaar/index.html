@@ -82,6 +82,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .btn small{font-size:13px;font-weight:700;opacity:.8}
 .btn .tag{position:absolute;right:10px;top:-9px;background:var(--rose);color:#fff;font-size:12px;border-radius:999px;padding:1px 8px;box-shadow:0 2px 0 #9d1c47}
 .btnrow{display:flex;gap:10px}.btnrow .btn{flex:1}
+#settingsBtn{flex:0 0 56px;padding-left:0!important;padding-right:0!important}
+#menu .btnrow .btn{white-space:nowrap;font-size:clamp(15px,4.4vw,19px)}
+#menu .card{padding-top:18px}#menu .title{font-size:40px}#menu .logo{margin:2px 0 6px}#menu .btn{padding:10px 16px;margin-top:9px}
 .logo{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
 .logo i{width:26px;height:26px;border-radius:7px;display:block;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25), inset 0 3px 0 rgba(255,255,255,.35);animation:hop 2.4s ease-in-out infinite}
 .logo i:nth-child(2){animation-delay:.15s}.logo i:nth-child(3){animation-delay:.3s}.logo i:nth-child(4){animation-delay:.45s}
@@ -129,7 +132,41 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
 #adShim.show{display:flex}
 .spinner{width:54px;height:54px;border-radius:50%;border:6px solid rgba(255,255,255,.15);border-top-color:var(--saffron);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion: reduce){#toast.go{animation-duration:.01s}.logo i,.card,.rewardicon,.gempill.bump{animation:none}}
+@media (prefers-reduced-motion: reduce){#toast.go{animation-duration:.01s}.logo i,.card,.rewardicon,.gempill.bump,#tutTip{animation:none}}
+/* v9: power-ups, shop, missions, tutorial, update */
+#powers{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;visibility:hidden;justify-content:center;gap:10px;padding:2px 14px 6px}
+#powers.show{visibility:visible}
+.pw{position:relative;flex:1;max-width:120px;border:0;border-radius:16px;padding:6px 4px 5px;font:inherit;font-weight:800;font-size:14px;color:var(--cream);
+  background:rgba(255,255,255,.1);box-shadow:0 4px 0 rgba(0,0,0,.28);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.05}
+.pw .ico{font-size:21px;line-height:1.1}
+.pw .cost{font-size:12px;color:#bff6ff;display:inline-flex;align-items:center;gap:2px}
+.pw .cnt{position:absolute;right:-4px;top:-6px;background:var(--emerald);color:#fff;font-size:12px;border-radius:999px;padding:0 7px;box-shadow:0 2px 0 #086b4a}
+.pw:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.pw[disabled]{opacity:.4}
+.pw.on{background:var(--rose);color:#fff}
+.pwrow{display:flex;gap:8px;margin-top:10px}.pwrow .pw{max-width:none}
+.card.wide{width:min(400px,100%)}
+.list{max-height:min(44vh,420px);overflow:auto;margin:0 -6px;padding:0 6px}
+.item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:rgba(0,0,0,.2);margin-bottom:8px;text-align:left}
+.item canvas.prev{position:static;width:64px;height:64px;flex:none;border-radius:12px}
+.item .info{flex:1;min-width:0}
+.item .info b{display:block;font-size:18px;line-height:1.15}
+.item .info span{font-size:13px;color:var(--muted);display:block;line-height:1.25}
+.item .btn{width:auto;min-width:92px;margin:0;padding:8px 10px;font-size:15px}
+.item .btn.owned{background:rgba(255,255,255,.1);color:var(--muted);box-shadow:none}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--emerald));border-radius:99px}
+.item.done{outline:2px solid rgba(14,159,110,.7)}
+.pwshop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.pwshop .pw{max-width:none}
+#tutTip{position:absolute;left:50%;transform:translateX(-50%);width:min(330px,88%);display:none;z-index:4;text-align:center;
+  background:linear-gradient(180deg,#2a368f,#1a2466);border:3px solid var(--saffron);border-radius:20px;padding:10px 14px;font-size:17px;font-weight:700;
+  box-shadow:0 10px 0 -4px rgba(0,0,0,.3);pointer-events:none;animation:cardIn .3s ease-out}
+#tutTip.show{display:block}
+#hammerTip{position:absolute;left:50%;top:6px;transform:translateX(-50%);display:none;z-index:4;background:var(--rose);color:#fff;font-weight:800;
+  border-radius:999px;padding:4px 14px;font-size:15px;pointer-events:none;white-space:nowrap}
+#hammerTip.show{display:block}
+.ver{font-size:13px;color:var(--muted);margin-top:8px}
 </style>
 </head>
 <body>
@@ -165,9 +202,11 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
         <button class="btn alt" id="dailyBtn">📅 Daily challenge <span class="tag" id="streakTag" style="display:none"></span></button>
         <button class="btn teal" id="mpBtn">⚔️ Play with a friend</button>
         <div class="btnrow">
-          <button class="btn alt" id="freeGemsBtn" style="display:none"><span>▶</span><i class="gem"></i><span id="freeGemsLbl">+5</span></button>
-          <button class="btn alt" id="settingsBtn">⚙️ Settings</button>
+          <button class="btn alt" id="shopBtn">🛍️ Shop</button>
+          <button class="btn alt" id="missionsBtn">🎯 Missions <span class="tag" id="missionTag" style="display:none"></span></button>
+          <button class="btn alt" id="settingsBtn" aria-label="Settings">⚙️</button>
         </div>
+        <button class="btn alt" id="freeGemsBtn" style="display:none"><span>▶ Free</span><i class="gem"></i><span id="freeGemsLbl">+5</span></button>
       </div>
     </div>
 
@@ -189,6 +228,11 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
         <h2>Out of space!</h2>
         <p>Revive to clear the middle of the board and get new pieces.</p>
         <div class="bigscore" id="reviveScore">0</div>
+        <div class="pwrow" id="revivePowers">
+          <button class="pw" data-pw="undo"><span class="ico">↶</span>Undo<span class="cost"></span><span class="cnt"></span></button>
+          <button class="pw" data-pw="hammer"><span class="ico">🔨</span>Hammer<span class="cost"></span><span class="cnt"></span></button>
+          <button class="pw" data-pw="shuffle"><span class="ico">🔀</span>Shuffle<span class="cost"></span><span class="cnt"></span></button>
+        </div>
         <button class="btn rose" id="reviveAd">▶ Watch ad · free revive <small id="reviveAdLeft"></small></button>
         <button class="btn teal" id="reviveGem"><i class="gem"></i> Revive for <span id="reviveCost">1</span></button>
         <div class="small" id="reviveHave"></div>
@@ -217,10 +261,50 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
         <h2>Settings</h2>
         <div class="row">Sound <button class="toggle" id="tSound" aria-pressed="true" aria-label="Sound"></button></div>
         <div class="row">Vibration <button class="toggle" id="tVibe" aria-pressed="true" aria-label="Vibration"></button></div>
+        <div class="row">How to play <button class="btn alt" id="tutAgainBtn" style="width:auto;margin:0;padding:6px 14px;font-size:15px">Show me</button></div>
         <button class="btn" id="settingsDone">Done</button>
+        <button class="btn alt" id="feedbackBtn">✉️ Send feedback</button>
         <div class="small"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
+        <div class="ver" id="verLine"></div>
       </div>
     </div>
+
+    <div class="overlay" id="shop">
+      <div class="card wide">
+        <div class="bunting"></div>
+        <h2>Shop</h2>
+        <p>You have <b class="gemCount">0</b> <i class="gem"></i></p>
+        <div class="seglabel">Power-ups (use them during a game)</div>
+        <div class="pwshop" id="pwShop"></div>
+        <div class="seglabel">Block styles</div>
+        <div class="list" id="themeList"></div>
+        <button class="btn alt" id="shopGemsBtn" style="display:none">▶ Watch ad for <i class="gem"></i> +5</button>
+        <button class="btn" id="shopDone">Done</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="missions">
+      <div class="card wide">
+        <div class="bunting"></div>
+        <h2>Daily missions</h2>
+        <p>New missions every day. Finish them for gems!</p>
+        <div class="list" id="missionList"></div>
+        <button class="btn" id="missionsDone">Done</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="update">
+      <div class="card">
+        <div class="bunting"></div>
+        <div class="rewardicon">🎁</div>
+        <h2>Update ready</h2>
+        <p>A new version of Block Bazaar is out with new features and fixes.</p>
+        <button class="btn" id="updNow">Update now</button>
+        <button class="btn alt" id="updLater">Later</button>
+      </div>
+    </div>
+    <div id="tutTip"></div>
+    <div id="hammerTip">🔨 Tap a block to smash · tap here to cancel</div>
 
     <div class="overlay" id="mp">
       <div class="card">
@@ -282,6 +366,11 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
       </div>
     </div>
     <div id="adShim" role="status"><div class="spinner"></div><div>Loading ad…</div></div>
+  <div id="powers">
+    <button class="pw" data-pw="undo" aria-label="Undo last move"><span class="ico">↶</span>Undo<span class="cost"></span><span class="cnt"></span></button>
+    <button class="pw" data-pw="hammer" aria-label="Hammer: smash blocks"><span class="ico">🔨</span>Hammer<span class="cost"></span><span class="cnt"></span></button>
+    <button class="pw" data-pw="shuffle" aria-label="Shuffle the pieces"><span class="ico">🔀</span>Shuffle<span class="cost"></span><span class="cnt"></span></button>
+  </div>
   </div>
 </div>
 
@@ -423,15 +512,34 @@ const ALL_SHAPES = SHAPES.concat(BIG_SHAPES);
 const shapeSize = sh => [Math.max(...sh.map(p=>p[0]))+1, Math.max(...sh.map(p=>p[1]))+1];
 const poolFor = n => n>=12 ? ALL_SHAPES : SHAPES;
 
-const COLORS = [
-  ["#f5a90a","#ffd36b","#b97a00"], // saffron
-  ["#e2366f","#ff86ad","#9d1c47"], // rose
-  ["#13b5c8","#86ecf7","#0a7d8b"], // turquoise
-  ["#0e9f6e","#6fe3b5","#086b4a"], // emerald
-  ["#8b5cf6","#c9b2ff","#5a32b8"], // violet
-  ["#f26b1d","#ffb183","#a9420b"], // marigold
-  ["#3b82f6","#9cc3ff","#1f4fb0"]  // lapis
+/* ---------- Block styles (themes). Every theme has 7 colours: [base, light, dark] ---------- */
+const THEMES = [
+  {id:"bazaar",name:"Truck Art",desc:"The classic bazaar look",price:0,motif:"diamond",
+   rim:["#f5a90a","#e2366f","#13b5c8"],panel:["#141d55","#0d1440"],cells:["#1d2868","#19225e"],
+   colors:[["#f5a90a","#ffd36b","#b97a00"],["#e2366f","#ff86ad","#9d1c47"],["#13b5c8","#86ecf7","#0a7d8b"],["#0e9f6e","#6fe3b5","#086b4a"],
+           ["#8b5cf6","#c9b2ff","#5a32b8"],["#f26b1d","#ffb183","#a9420b"],["#3b82f6","#9cc3ff","#1f4fb0"]]},
+  {id:"neon",name:"Neon Nights",desc:"Glowing blocks on a dark board",price:60,motif:"ring",glow:true,
+   rim:["#ff2fd6","#7a3cff","#22f0ff"],panel:["#0b0b1e","#05050f"],cells:["#16162e","#111126"],
+   colors:[["#ff2fd6","#ff9cf0","#a3008a"],["#22f0ff","#a8fbff","#0098a8"],["#a6ff2e","#dcff9e","#5e9900"],["#ffe12e","#fff3a0","#a68e00"],
+           ["#ff4d4d","#ffb0b0","#a31212"],["#7a5cff","#c4b6ff","#3f23b8"],["#ff8a1f","#ffc896","#a64f00"]]},
+  {id:"garden",name:"Mughal Garden",desc:"Greens, marble and rose petals",price:80,motif:"leaf",
+   rim:["#0e9f6e","#f3efe3","#c2185b"],panel:["#10331f","#0a2416"],cells:["#143d27","#113421"],
+   colors:[["#0e9f6e","#6fe3b5","#086b4a"],["#2e7d32","#8bd48f","#1b5e20"],["#c2185b","#f48fb1","#880e4f"],["#d9d2bb","#ffffff","#9a9175"],
+           ["#f9a825","#ffe082","#b07100"],["#00897b","#80cbc4","#005b52"],["#8d6e63","#d7b8ac","#5d4037"]]},
+  {id:"gold",name:"Royal Gold",desc:"Shiny gold and jewels",price:100,motif:"star",
+   rim:["#ffe08a","#b8860b","#fff1c1"],panel:["#2a1a05","#1a1003"],cells:["#3b270b","#332108"],
+   colors:[["#e0a800","#ffe27a","#8a6400"],["#c62828","#ff8a80","#7f0000"],["#1565c0","#82b1ff","#0d3c7a"],["#2e7d32","#a5d6a7","#1b4d1f"],
+           ["#6a1b9a","#ce93d8","#3d0d5c"],["#bdbdbd","#ffffff","#7a7a7a"],["#ef6c00","#ffcc80","#8f3f00"]]},
+  {id:"eid",name:"Eid Night",desc:"Moonlit blues with crescents",price:150,motif:"crescent",
+   rim:["#ffd86b","#2b3a8f","#9fb4ff"],panel:["#0a1033","#060a22"],cells:["#121b4c","#0e1640"],
+   colors:[["#3d5afe","#9fa8ff","#1a2fb0"],["#ffc93c","#fff2b3","#b28b00"],["#26c6da","#a6f1fa","#00838f"],["#ab47bc","#e1a6ec","#6a1b7a"],
+           ["#ec407a","#f8a9c4","#a3154a"],["#66bb6a","#bfe8c1","#2e7d32"],["#e8ecff","#ffffff","#8f98c2"]]}
 ];
+const themeById = id => THEMES.find(t=>t.id===id) || THEMES[0];
+let theme = themeById(store.get("theme","bazaar"));
+let COLORS = theme.colors;
+function ownedThemes(){ const o=store.get("themes",["bazaar"]); return Array.isArray(o)?o:["bazaar"]; }
+function setTheme(id){ theme=themeById(id); COLORS=theme.colors; store.set("theme",theme.id); sprites={}; buildBoardBg(); }
 
 /* ---------- RNG ---------- */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -451,7 +559,8 @@ function newGame(mode,n,seed){
   if(mode==="daily") rng = mulberry32(todayKey());
   else rng = Math.random;
   G = { mode, n, board:emptyBoard(n), tray:[null,null,null], score:0, streak:0, sinceClear:0,
-        adRev:0, gemRev:0, over:false, day:todayKey(), seed:seed>>>0, setIdx:0, gemsEarned:0, comboGem:0, lockUntil:0 };
+        adRev:0, gemRev:0, over:false, day:todayKey(), seed:seed>>>0, setIdx:0, gemsEarned:0, comboGem:0, lockUntil:0, prev:null };
+  hammerOff();
   if(mode==="daily") seedDailyBoard();
   refillTray();
   shownScore=0; placedFx.clear(); clearing=[]; particles=[]; floaters=[];
@@ -485,25 +594,31 @@ function randomPiece(r=rng, fair=true){
   if(fair && fillRatio()>0.5 && pool[idx].length>=5 && r()<0.6) idx = Math.floor(r()*SMALL_COUNT);
   return { sh:pool[idx], c:Math.floor(r()*COLORS.length) };
 }
+/* Each tray of pieces comes from its own seed: the match seed online, the date in the daily challenge
+   (so a resumed daily gets exactly the pieces it would have had), Math.random otherwise. */
+function trayRng(){
+  if(G.mode==="mp") return mulberry32((G.seed ^ Math.imul(G.setIdx+1, 2654435761))>>>0);
+  if(G.mode==="daily") return mulberry32((Math.imul(G.day,7919) ^ Math.imul(G.setIdx+1, 2654435761))>>>0);
+  return Math.random;
+}
 function refillTray(){
-  let set;
+  let set; const r=trayRng();
   if(G.mode==="mp"){
-    // Both players get exactly the same pieces: each tray comes from the match seed and the tray number.
-    const r = mulberry32((G.seed ^ Math.imul(G.setIdx+1, 2654435761))>>>0);
+    // Both players get exactly the same pieces.
     set=[randomPiece(r,false),randomPiece(r,false),randomPiece(r,false)];
-    G.setIdx++;
   } else {
     let tries=0;
-    do{ set=[randomPiece(),randomPiece(),randomPiece()]; tries++; }
+    do{ set=[randomPiece(r),randomPiece(r),randomPiece(r)]; tries++; }
     while(tries<40 && !set.some(p=>canFitAnywhere(p.sh)));
   }
+  G.setIdx++;
   if(!set.some(p=>canFitAnywhere(p.sh))) set[0]={sh:SHAPES[0],c:set[0].c}; // last resort: a single block
   G.tray=set;
 }
 function shapeId(sh){ return ALL_SHAPES.indexOf(sh); }
 function saveGame(){
-  if(!G || G.over || G.mode==="mp") return;
-  store.set("save",{v:2,mode:G.mode,n:G.n,day:G.day,board:G.board,tray:G.tray.map(p=>p&&{i:shapeId(p.sh),c:p.c}),
+  if(!G || G.over || G.mode==="mp" || G.tut) return;
+  store.set("save",{v:3,mode:G.mode,n:G.n,day:G.day,setIdx:G.setIdx,board:G.board,tray:G.tray.map(p=>p&&{i:shapeId(p.sh),c:p.c}),
     score:G.score,streak:G.streak,sinceClear:G.sinceClear,adRev:G.adRev,gemRev:G.gemRev,gemsEarned:G.gemsEarned,comboGem:G.comboGem});
 }
 function readSave(){
@@ -516,10 +631,10 @@ function readSave(){
 function loadGame(){
   const s=readSave(); if(!s) return false;
   const mode=s.mode==="daily"?"daily":"classic";
-  rng = mode==="daily" ? mulberry32(todayKey()+s.score+1) : Math.random;
+  rng = Math.random;
   G={mode,n:s.n||8,board:s.board,tray:s.tray.map(p=>p&&ALL_SHAPES[p.i]?{sh:ALL_SHAPES[p.i],c:p.c}:null),score:s.score,
      streak:s.streak||0,sinceClear:s.sinceClear||0,adRev:s.adRev!=null?s.adRev:(s.revived?1:0),gemRev:s.gemRev||0,
-     over:false,day:s.day||todayKey(),seed:0,setIdx:0,gemsEarned:s.gemsEarned||0,comboGem:s.comboGem||0,lockUntil:0};
+     over:false,day:s.day||todayKey(),seed:0,setIdx:s.setIdx||(mode==="daily"?100+s.score:0),gemsEarned:s.gemsEarned||0,comboGem:s.comboGem||0,lockUntil:0,prev:null};
   if(G.tray.every(p=>!p)) refillTray();
   shownScore=G.score; placedFx.clear(); clearing=[]; particles=[]; floaters=[];
   resize(); updateHUD(); return true;
@@ -564,10 +679,11 @@ const stage=$("stage");
 let W=0,H=0,DPR=1, L={}, boardBg=null;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function resize(){
-  const r=stage.getBoundingClientRect(); W=r.width; H=r.height; DPR=Math.min(window.devicePixelRatio||1,3);
-  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
-  const N=NN(), pad=16;
-  const boardSize=Math.floor(Math.min(W-pad*2-8, H*0.64));
+  const r=stage.getBoundingClientRect(); W=r.width; DPR=Math.min(window.devicePixelRatio||1,3);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(r.height*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
+  H=r.height-(($("powers")&&$("powers").offsetHeight)||0);   // the power-up bar sits under the tray
+  const N=NN(), pad=N>=12?4:16;
+  const boardSize=Math.floor(Math.min(W-pad*2-8, H*(N>=12?0.68:0.64)));
   const cell=boardSize/N, cell8=boardSize/8;
   const bx=(W-boardSize)/2, by=Math.max(14,(H-boardSize-cell8*3.4)/2.4);
   const trayY=by+boardSize+Math.max(16,cell8*0.45);
@@ -588,20 +704,20 @@ function buildBoardBg(){
   const oc=document.createElement("canvas"); oc.width=Math.ceil(w*s); oc.height=Math.ceil(w*s);
   const g=oc.getContext("2d"); g.setTransform(s,0,0,s,0,0);
   // outer truck-art rim
-  const rim=g.createLinearGradient(0,0,w,w); rim.addColorStop(0,"#f5a90a"); rim.addColorStop(.5,"#e2366f"); rim.addColorStop(1,"#13b5c8");
+  const rim=g.createLinearGradient(0,0,w,w); rim.addColorStop(0,theme.rim[0]); rim.addColorStop(.5,theme.rim[1]); rim.addColorStop(1,theme.rim[2]);
   rrPath(g,1,1,w-2,w-2,24); g.fillStyle=rim; g.fill();
-  rrPath(g,5,5,w-10,w-10,20); g.fillStyle="#0b1238"; g.fill();
+  rrPath(g,5,5,w-10,w-10,20); g.fillStyle=theme.panel[1]; g.fill();
   // little diamonds along the rim
   g.fillStyle="rgba(255,244,220,.85)";
   const step=w/9;
   for(let i=1;i<9;i++){ for(const [x,y] of [[i*step,2.6],[i*step,w-2.6],[2.6,i*step],[w-2.6,i*step]]){ g.beginPath(); g.moveTo(x,y-2.2); g.lineTo(x+2.2,y); g.lineTo(x,y+2.2); g.lineTo(x-2.2,y); g.closePath(); g.fill(); } }
   // inner panel
-  const pg=g.createLinearGradient(0,m,0,m+boardSize); pg.addColorStop(0,"#141d55"); pg.addColorStop(1,"#0d1440");
+  const pg=g.createLinearGradient(0,m,0,m+boardSize); pg.addColorStop(0,theme.panel[0]); pg.addColorStop(1,theme.panel[1]);
   rrPath(g,m-4,m-4,boardSize+8,boardSize+8,14); g.fillStyle=pg; g.fill();
   const gap=Math.max(1.2,cell*0.06), rad=Math.max(2,cell*0.18);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
     rrPath(g,m+x*cell+gap,m+y*cell+gap,cell-gap*2,cell-gap*2,rad);
-    g.fillStyle=(x+y)%2?"#1d2868":"#19225e"; g.fill();
+    g.fillStyle=(x+y)%2?theme.cells[0]:theme.cells[1]; g.fill();
     g.fillStyle="rgba(0,0,0,.18)"; g.fillRect(m+x*cell+gap+rad*.5,m+y*cell+cell-gap-2,cell-gap*2-rad,1.5);
   }
   // 4×4 guide lines on big boards help the eye
@@ -612,13 +728,15 @@ function buildBoardBg(){
 
 /* block sprite cache */
 let sprites={};
-function sprite(c,size){
-  const key=c+"_"+Math.round(size*DPR);
+function sprite(c,size,th=theme,dpr=DPR){
+  const key=th.id+"_"+c+"_"+Math.round(size*dpr);
   if(sprites[key]) return sprites[key];
-  const s=Math.max(4,Math.round(size*DPR)), oc=document.createElement("canvas"); oc.width=oc.height=s;
-  const g=oc.getContext("2d"), [base,hi,lo]=COLORS[c], r=s*0.2, m=s*0.045;
+  const s=Math.max(4,Math.round(size*dpr)), oc=document.createElement("canvas"); oc.width=oc.height=s;
+  const g=oc.getContext("2d"), [base,hi,lo]=th.colors[c%th.colors.length], r=s*0.2, m=s*0.045;
+  if(th.glow){ g.shadowColor=base; g.shadowBlur=s*0.12; }
   // shadow edge
   rrPath(g,m,m,s-2*m,s-2*m,r); g.fillStyle=lo; g.fill();
+  g.shadowBlur=0; g.shadowColor="transparent";
   // body with bevel
   rrPath(g,m,m,s-2*m,s-2*m-s*0.1,r);
   const grd=g.createLinearGradient(0,0,0,s); grd.addColorStop(0,hi); grd.addColorStop(.42,base); grd.addColorStop(1,base); g.fillStyle=grd; g.fill();
@@ -626,14 +744,33 @@ function sprite(c,size){
   const sg=g.createLinearGradient(0,0,s,0); sg.addColorStop(0,"rgba(255,255,255,.12)"); sg.addColorStop(.5,"rgba(255,255,255,0)"); sg.addColorStop(1,"rgba(0,0,0,.14)");
   rrPath(g,m,m,s-2*m,s-2*m-s*0.1,r); g.fillStyle=sg; g.fill();
   if(s>=22){
-    // truck-art motif: diamond with a dot and four petals
     const cx=s/2, cy=s/2-s*0.05, d=s*0.18;
-    g.beginPath(); g.moveTo(cx,cy-d); g.lineTo(cx+d,cy); g.lineTo(cx,cy+d); g.lineTo(cx-d,cy); g.closePath();
-    g.fillStyle="rgba(255,255,255,.26)"; g.fill();
-    g.strokeStyle="rgba(255,255,255,.35)"; g.lineWidth=Math.max(1,s*0.02); g.stroke();
-    g.beginPath(); g.arc(cx,cy,d*0.34,0,Math.PI*2); g.fillStyle="rgba(255,255,255,.65)"; g.fill();
-    if(s>=40){ g.fillStyle="rgba(255,255,255,.3)";
-      for(const [dx,dy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ g.beginPath(); g.arc(cx+dx*d*1.05,cy+dy*d*1.05,s*0.025,0,Math.PI*2); g.fill(); } }
+    g.lineWidth=Math.max(1,s*0.02);
+    if(th.motif==="diamond"){
+      // truck-art motif: diamond with a dot and four petals
+      g.beginPath(); g.moveTo(cx,cy-d); g.lineTo(cx+d,cy); g.lineTo(cx,cy+d); g.lineTo(cx-d,cy); g.closePath();
+      g.fillStyle="rgba(255,255,255,.26)"; g.fill();
+      g.strokeStyle="rgba(255,255,255,.35)"; g.stroke();
+      g.beginPath(); g.arc(cx,cy,d*0.34,0,Math.PI*2); g.fillStyle="rgba(255,255,255,.65)"; g.fill();
+      if(s>=40){ g.fillStyle="rgba(255,255,255,.3)";
+        for(const [dx,dy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ g.beginPath(); g.arc(cx+dx*d*1.05,cy+dy*d*1.05,s*0.025,0,Math.PI*2); g.fill(); } }
+    } else if(th.motif==="ring"){
+      g.beginPath(); g.arc(cx,cy,d*1.05,0,Math.PI*2); g.strokeStyle="rgba(255,255,255,.7)"; g.lineWidth=Math.max(1.2,s*0.05); g.stroke();
+      g.beginPath(); g.arc(cx,cy,d*0.35,0,Math.PI*2); g.fillStyle="rgba(255,255,255,.85)"; g.fill();
+    } else if(th.motif==="leaf"){
+      g.save(); g.translate(cx,cy); g.rotate(-Math.PI/4);
+      g.beginPath(); g.ellipse(0,0,d*1.2,d*0.55,0,0,Math.PI*2); g.fillStyle="rgba(255,255,255,.34)"; g.fill();
+      g.beginPath(); g.moveTo(-d*1.1,0); g.lineTo(d*1.1,0); g.strokeStyle="rgba(255,255,255,.55)"; g.stroke(); g.restore();
+    } else if(th.motif==="star"){
+      g.beginPath();
+      for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?d*0.45:d*1.15; g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr); }
+      g.closePath(); g.fillStyle="rgba(255,255,255,.55)"; g.fill();
+    } else if(th.motif==="crescent"){
+      g.beginPath(); g.arc(cx,cy,d*1.05,Math.PI*0.25,Math.PI*1.75,false);
+      g.arc(cx+d*0.5,cy-d*0.05,d*0.85,Math.PI*1.62,Math.PI*0.38,true); g.closePath();
+      g.fillStyle="rgba(255,255,255,.7)"; g.fill();
+      g.beginPath(); g.arc(cx+d*0.75,cy-d*0.55,s*0.03,0,Math.PI*2); g.fill();
+    }
   }
   // gloss
   rrPath(g,s*0.17,s*0.11,s*0.66,s*0.15,s*0.075); g.fillStyle="rgba(255,255,255,.38)"; g.fill();
@@ -671,6 +808,7 @@ function canInteract(){ return G && !G.over && !anyOverlay() && now()>=G.lockUnt
 cv.addEventListener("pointerdown",e=>{
   if(!canInteract()) return;
   const p=pointerPos(e);
+  if(G.hammer){ hammerTap(p); e.preventDefault(); return; }
   if(p.y<L.trayY-L.cell8*0.3) return;
   const i=Math.min(2,Math.max(0,Math.floor(p.x/L.slotW)));
   if(!G.tray[i]) return;
@@ -688,7 +826,16 @@ function updateDrag(p){
   const pc=G.tray[drag.i]; if(!pc){ drag=null; return; }
   const [w,h]=shapeSize(pc.sh), c=L.cell;
   const left=p.x-w*c/2, top=p.y-drag.lift-h*c/2;
-  const gx=Math.round((left-L.bx)/c), gy=Math.round((top-L.by)/c);
+  const fx=(left-L.bx)/c, fy=(top-L.by)/c;
+  let gx=Math.round(fx), gy=Math.round(fy);
+  // Magnet: on bigger boards, if the spot under the finger doesn't fit, use the nearest spot (one square away) that does.
+  if(G.n>=10 && !fits(pc.sh,gx,gy)){
+    let best=null, bd=1.45;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue;
+      const X=gx+dx, Y=gy+dy, dd=Math.hypot(X-fx,Y-fy);
+      if(dd<bd && fits(pc.sh,X,Y)){ bd=dd; best=[X,Y]; } }
+    if(best){ gx=best[0]; gy=best[1]; }
+  }
   drag.gx=gx; drag.gy=gy; drag.valid=fits(pc.sh,gx,gy);
   drag.over = top+h*c > L.by && top < L.by+L.boardSize && left+w*c > L.bx && left < L.bx+L.boardSize;
   drag.lines = drag.valid ? previewLines(pc.sh,gx,gy) : null;
@@ -708,7 +855,11 @@ function endDrag(){
 function place(i,gx,gy){
   const pc=G.tray[i], N=G.n;
   const t=now();
+  // Snapshot for Undo (solo games only)
+  G.prev = G.mode==="mp" ? null : {board:G.board.map(r=>r.slice()),tray:G.tray.slice(),score:G.score,streak:G.streak,
+    sinceClear:G.sinceClear,comboGem:G.comboGem,setIdx:G.setIdx,gemsEarned:G.gemsEarned,bonus:0};
   for(const [x,y] of pc.sh){ G.board[gy+y][gx+x]=pc.c; placedFx.set((gy+y)*N+gx+x,t); }
+  missionAdd("blocks",pc.sh.length);
   G.tray[i]=null;
   let gained=pc.sh.length;
   sfx.place(); buzz("light");
@@ -739,12 +890,16 @@ function place(i,gx,gy){
       let bonus=0;
       if(allClear) bonus+=3;
       if(G.streak>=3 && G.streak>G.comboGem){ bonus+=1; G.comboGem=G.streak; }
-      if(bonus){ addGems(bonus); G.gemsEarned+=bonus; sfx.gem(); floatText(cx,cy-L.cell8*0.8,"+"+bonus+" 💎","#bff6ff"); }
+      if(bonus){ addGems(bonus); G.gemsEarned+=bonus; if(G.prev) G.prev.bonus=bonus; sfx.gem(); floatText(cx,cy-L.cell8*0.8,"+"+bonus+" 💎","#bff6ff"); }
     }
+    missionAdd("lines",lines); missionMax("combo",G.streak); missionMax("multi",lines);
+    if(G.tut) tutCleared();
   } else {
     G.sinceClear++; if(G.sinceClear>2){ G.streak=0; G.comboGem=0; }
+    if(G.tut && TUT.step===1 && i===0) tutMissed();
   }
   G.score+=gained;
+  missionMax("score",G.score); if(G.n>=10) missionMax("bigscore",G.score);
   if(G.tray.every(p=>!p)) refillTray();
   updateHUD(); saveGame();
   if(G.mode==="mp") MP.sendScore();
@@ -752,10 +907,13 @@ function place(i,gx,gy){
 }
 
 /* ---------- Overlays ---------- */
-const overlays=["menu","pause","revive","over","settings","mp","mpres","reward"];
+const overlays=["menu","pause","revive","over","settings","mp","mpres","reward","shop","missions","update"];
 function current(){ return overlays.find(o=>$(o).classList.contains("show"))||null; }
 function show(id){
   overlays.forEach(o=>$(o).classList.toggle("show",o===id));
+  if(id) hammerOff();
+  updatePowers();
+  if(id==="menu"||id==="over") setTimeout(maybeShowUpdate,600);
   const f=id&&$(id).querySelector("button:not([disabled]):not([style*='none'])");
   if(f) setTimeout(()=>f.focus({preventScroll:true}),30);
 }
@@ -780,7 +938,7 @@ function updateHUD(){
   document.querySelector(".best").style.visibility = mp ? "hidden" : "visible";
   $("mode").textContent = !G ? "Classic" : daily ? "Daily challenge" : mp ? `Match · ${G.n}×${G.n}` : `Classic · ${G.n}×${G.n}`;
   $("vsbar").classList.toggle("show",!!mp && !G.over || (mp && MP.active));
-  updateGems();
+  updateGems(); updatePowers();
 }
 function refreshMenu(){
   const s=readSave();
@@ -793,11 +951,14 @@ function refreshMenu(){
   const alive = st.last===todayKey()||st.last===yesterdayKey();
   const tag=$("streakTag");
   if(alive && st.count>0){ tag.style.display="inline-block"; tag.textContent="🔥 "+st.count; } else tag.style.display="none";
+  const mc=missionsClaimable(), mt=$("missionTag");
+  if(mc>0){ mt.style.display="inline-block"; mt.textContent=mc; } else mt.style.display="none";
   refreshAdButtons();
 }
 function refreshAdButtons(){
   const left=adGemsLeft(), native=Ads.native;
   $("freeGemsBtn").style.display = native ? "flex" : "none";
+  $("shopGemsBtn").style.display = native && left>0 ? "flex" : "none";
   $("freeGemsBtn").disabled = left<=0;
   $("freeGemsLbl").textContent = left>0 ? "+"+ECON.adGems : "Tomorrow";
 }
@@ -823,6 +984,13 @@ function openRevive(){
   $("reviveGetGems").style.display = (gems<cost && Ads.native && adGemsLeft()>0) ? "flex" : "none";
   show("revive");
 }
+$("revivePowers").addEventListener("click",e=>{
+  const b=e.target.closest(".pw"); if(!b||b.disabled) return;
+  const k=b.dataset.pw;
+  if(!canAfford(k)){ toast("Not enough gems"); return; }
+  show(null);
+  usePower(k, true);
+});
 function applyRevive(){
   const N=G.n, a=Math.floor(N/4), b=N-a;
   for(let y=a;y<b;y++) for(let x=a;x<b;x++){ if(G.board[y][x]!==-1){ burst(L.bx+(x+.5)*L.cell,L.by+(y+.5)*L.cell,G.board[y][x],3); clearing.push({x,y,c:G.board[y][x],t0:now()}); G.board[y][x]=-1; placedFx.delete(y*N+x);} }
@@ -848,7 +1016,9 @@ $("reviveGetGems").onclick=async()=>{
 $("reviveNo").onclick=()=>{ show(null); endGame(); };
 
 function endGame(){
-  G.over=true; sfx.over(); buzz("over");
+  G.over=true; G.prev=null; sfx.over(); buzz("over");
+  if(G.tut) tutEnd();
+  missionAdd("games",1); if(G.mode==="daily") missionAdd("daily",1);
   let isBest=false;
   if(G.mode==="daily"){
     const k="daily_"+todayKey(); if(G.score>store.get(k,0)){store.set(k,G.score);isBest=true;}
@@ -884,7 +1054,14 @@ function start(mode,n){ audio(); newGame(mode,n); show(null); }
 async function goMenu(){ await Ads.maybeInterstitial(); refreshMenu(); show("menu"); }
 
 $("sizeSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; menuSize=+b.dataset.n; store.set("size",menuSize); refreshMenu(); if(!G||G.over){ G=Object.assign({},G,{n:menuSize,board:emptyBoard(menuSize),tray:[null,null,null]}); resize(); } });
-$("classicBtn").onclick=()=>{ store.del("save"); start("classic",menuSize); };
+$("classicBtn").onclick=()=>{ if(!store.get("tut",false)){ startTutorial(); return; } store.del("save"); start("classic",menuSize); };
+$("tutAgainBtn").onclick=()=>startTutorial();
+$("shopBtn").onclick=()=>openShop("menu");
+$("missionsBtn").onclick=()=>openMissions();
+$("feedbackBtn").onclick=()=>{
+  const body=`\n\n---\nVersion: ${APPV.name}${APPV.code?" ("+APPV.code+")":""}\nDevice: ${navigator.userAgent}`;
+  location.href=`mailto:faiqahmad2207@gmail.com?subject=${encodeURIComponent("Block Bazaar feedback")}&body=${encodeURIComponent(body)}`;
+};
 $("dailyBtn").onclick=()=>{ const s=readSave(); if(s&&s.mode==="daily"){ if(loadGame()){ show(null); return; } } start("daily",8); };
 $("resumeBtn").onclick=()=>{ if(loadGame()) show(null); };
 $("pauseBtn").onclick=()=>{ if(G&&!G.over&&!anyOverlay()) openPause(); };
@@ -920,6 +1097,10 @@ document.addEventListener("visibilitychange",()=>{ if(document.hidden){ saveGame
 function onBack(){
   if($("adShim").classList.contains("show")) return;
   const open=current();
+  if(G&&G.hammer){ hammerOff(true); return; }
+  if(open==="shop"){ $("shopDone").click(); return; }
+  if(open==="missions"){ $("missionsDone").click(); return; }
+  if(open==="update"){ $("updLater").click(); return; }
   if(open==="settings"){ show(settingsFrom); return; }
   if(open==="pause"){ show(null); return; }
   if(open==="reward"){ $("rewardOk").click(); return; }
@@ -1040,6 +1221,7 @@ const MP = {
     addGems(g);
     if(res==="win") sfx.win(); else if(res==="lose") sfx.over();
     this.lastResult={res,g,oppLeft};
+    missionAdd("games",1);
     Ads.noteGameEnd();
     this.showResult(false);
   },
@@ -1199,6 +1381,294 @@ $("shareBtn").onclick=async()=>{
 $("rematchBtn").onclick=()=>{ if(!MP.linked) return; MP.meRematch=true; MP.send({t:"rematch"}); MP.showResult(false); MP.tryRematch(); };
 $("mpLeaveBtn").onclick=()=>MP.leave();
 
+/* ---------- v9: Power-ups ---------- */
+const PW_COST={undo:2,hammer:3,shuffle:2};
+const PW_NAME={undo:"Undo",hammer:"Hammer",shuffle:"Shuffle"};
+let pwOwned=Object.assign({undo:1,hammer:1,shuffle:1}, store.get("pw",{}));   // new players get one of each free
+function savePw(){ store.set("pw",pwOwned); }
+function canAfford(k){ return pwOwned[k]>0 || gems>=PW_COST[k]; }
+function pay(k){ if(pwOwned[k]>0){ pwOwned[k]--; savePw(); return true; } if(gems>=PW_COST[k]){ addGems(-PW_COST[k]); return true; } return false; }
+function powerUsable(k){
+  if(!G||G.over||G.mode==="mp") return false;
+  if(k==="undo") return !!G.prev;
+  if(k==="shuffle") return G.tray.some(p=>p);
+  if(k==="hammer") return G.board.some(r=>r.some(v=>v!==-1));
+  return false;
+}
+function paintPwButtons(root){
+  root.querySelectorAll(".pw").forEach(b=>{
+    const k=b.dataset.pw, n=pwOwned[k]|0;
+    b.querySelector(".cnt").textContent=n>0?"×"+n:""; b.querySelector(".cnt").style.display=n>0?"block":"none";
+    b.querySelector(".cost").innerHTML=n>0?"free":'<i class="gem"></i>'+PW_COST[k];
+    b.classList.toggle("on",k==="hammer"&&!!(G&&G.hammer));
+    b.disabled=!powerUsable(k)||(!canAfford(k)&&!(k==="hammer"&&G&&G.hammer));
+  });
+}
+function updatePowers(){
+  const bar=$("powers");
+  const vis=!!(G&&!G.over&&G.mode!=="mp"&&!current());
+  bar.classList.toggle("show",vis);
+  paintPwButtons(bar); paintPwButtons($("revivePowers"));
+}
+$("powers").addEventListener("click",e=>{
+  const b=e.target.closest(".pw"); if(!b||b.disabled||!canInteract()&&!(G&&G.hammer)) return;
+  usePower(b.dataset.pw,false);
+});
+function usePower(k,fromRevive){
+  if(!powerUsable(k)){ if(fromRevive) outOfMoves(); return; }
+  if(k==="hammer"){
+    if(G.hammer){ hammerOff(true); return; }
+    if(!canAfford(k)){ toast("Not enough gems"); return; }
+    G.hammer=true; $("hammerTip").classList.add("show"); buzz("light"); updatePowers(); return;
+  }
+  if(!pay(k)){ toast("Not enough gems"); if(fromRevive) outOfMoves(); return; }
+  if(k==="undo"){
+    const p=G.prev; G.prev=null;
+    if(p.bonus){ addGems(-p.bonus); }
+    Object.assign(G,{board:p.board,tray:p.tray,score:p.score,streak:p.streak,sinceClear:p.sinceClear,comboGem:p.comboGem,setIdx:p.setIdx,gemsEarned:p.gemsEarned});
+    shownScore=G.score; placedFx.clear(); clearing=[]; flashes=[];
+    toast("Undo!"); sfx.pick();
+  } else if(k==="shuffle"){
+    const r=trayRng(); G.setIdx++;
+    let set, tries=0;
+    do{ set=G.tray.map(p=>p?randomPiece(r):null); tries++; } while(tries<40 && !set.some(p=>p&&canFitAnywhere(p.sh)));
+    if(!set.some(p=>p&&canFitAnywhere(p.sh))){ const j=set.findIndex(p=>p); set[j]={sh:SHAPES[0],c:set[j].c}; }
+    G.tray=set; toast("Shuffled!"); sfx.place();
+  }
+  buzz("mid"); missionAdd("power",1); updateHUD(); saveGame(); updatePowers();
+  if(!G.tray.some(p=>p&&canFitAnywhere(p.sh))) setTimeout(outOfMoves,450);
+}
+function hammerOff(cancelled){
+  const was=!!(G&&G.hammer);
+  if(G) G.hammer=false;
+  $("hammerTip").classList.remove("show");
+  if(was){ updatePowers(); if(cancelled && G && !G.over && !G.tray.some(p=>p&&canFitAnywhere(p.sh))) setTimeout(outOfMoves,200); }
+}
+function hammerTap(p){
+  const x=Math.floor((p.x-L.bx)/L.cell), y=Math.floor((p.y-L.by)/L.cell), N=G.n;
+  if(x<0||y<0||x>=N||y>=N){ hammerOff(true); return; }        // tap outside the board: cancel
+  const R = N>=12 ? 2 : 1;                                     // 3×3 on small boards, 5×5 on big ones
+  const cells=[];
+  for(let yy=y-R;yy<=y+R;yy++)for(let xx=x-R;xx<=x+R;xx++){ if(xx>=0&&yy>=0&&xx<N&&yy<N&&G.board[yy][xx]!==-1) cells.push([xx,yy]); }
+  if(!cells.length){ toast("Tap on blocks"); sfx.bad(); return; }
+  if(!pay("hammer")){ hammerOff(); toast("Not enough gems"); return; }
+  const t=now();
+  for(const [xx,yy] of cells){ const c=G.board[yy][xx]; burst(L.bx+(xx+.5)*L.cell,L.by+(yy+.5)*L.cell,c,4); clearing.push({x:xx,y:yy,c,t0:t}); G.board[yy][xx]=-1; placedFx.delete(yy*N+xx); }
+  G.prev=null; if(!reduceMotion) shake=8; sfx.clear(1,0); buzz("big"); toast("Smash!");
+  hammerOff(); missionAdd("power",1); saveGame(); updateHUD();
+  if(!G.tray.some(p=>p&&canFitAnywhere(p.sh))) setTimeout(outOfMoves,450);
+}
+
+/* ---------- v9: Shop ---------- */
+let shopFrom="menu";
+function previewCanvas(th){
+  const c=document.createElement("canvas"); c.className="prev"; const s=64, d=Math.min(2,window.devicePixelRatio||1);
+  c.width=s*d; c.height=s*d; const g=c.getContext("2d"); g.scale(d,d);
+  const rim=g.createLinearGradient(0,0,s,s); rim.addColorStop(0,th.rim[0]); rim.addColorStop(.5,th.rim[1]); rim.addColorStop(1,th.rim[2]);
+  rrPath(g,0,0,s,s,12); g.fillStyle=rim; g.fill(); rrPath(g,3,3,s-6,s-6,10); g.fillStyle=th.panel[0]; g.fill();
+  const b=27;
+  [[0,5],[1,0],[2,1],[3,3]].forEach(([k,ci])=>g.drawImage(sprite(ci,b,th,d),5+(k%2)*b,5+Math.floor(k/2)*b,b,b));
+  return c;
+}
+function renderShop(){
+  const ps=$("pwShop"); ps.innerHTML="";
+  for(const k of ["undo","hammer","shuffle"]){
+    const b=document.createElement("button"); b.className="pw"; b.dataset.buy=k;
+    b.innerHTML=`<span class="ico">${k==="undo"?"↶":k==="hammer"?"🔨":"🔀"}</span>${PW_NAME[k]}<span class="cost">+1 for <i class="gem"></i>${PW_COST[k]}</span><span class="cnt" style="display:${pwOwned[k]>0?"block":"none"}">×${pwOwned[k]|0}</span>`;
+    b.disabled=gems<PW_COST[k]; ps.appendChild(b);
+  }
+  const list=$("themeList"); list.innerHTML="";
+  const owned=ownedThemes();
+  for(const th of THEMES){
+    const row=document.createElement("div"); row.className="item";
+    row.appendChild(previewCanvas(th));
+    const info=document.createElement("div"); info.className="info";
+    info.innerHTML=`<b></b><span></span>`; info.querySelector("b").textContent=th.name; info.querySelector("span").textContent=th.desc;
+    row.appendChild(info);
+    const btn=document.createElement("button"); btn.className="btn"; btn.dataset.theme=th.id;
+    if(theme.id===th.id){ btn.textContent="In use ✓"; btn.className="btn owned"; btn.disabled=true; }
+    else if(owned.includes(th.id)){ btn.textContent="Use"; btn.className="btn teal"; }
+    else { btn.innerHTML=`<i class="gem"></i> ${th.price}`; btn.disabled=gems<th.price; }
+    row.appendChild(btn); list.appendChild(row);
+  }
+  updateGems(); refreshAdButtons();
+}
+function openShop(from){ shopFrom=from||"menu"; renderShop(); show("shop"); }
+$("pwShop").addEventListener("click",e=>{
+  const b=e.target.closest("[data-buy]"); if(!b||b.disabled) return;
+  const k=b.dataset.buy; if(gems<PW_COST[k]) return;
+  addGems(-PW_COST[k]); pwOwned[k]=(pwOwned[k]|0)+1; savePw(); sfx.gem(); buzz("light"); renderShop();
+});
+$("themeList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-theme]"); if(!b||b.disabled) return;
+  const th=themeById(b.dataset.theme), owned=ownedThemes();
+  if(!owned.includes(th.id)){
+    if(gems<th.price) return;
+    addGems(-th.price); owned.push(th.id); store.set("themes",owned); sfx.win(); buzz("big");
+  } else { sfx.pick(); }
+  setTheme(th.id); renderShop();
+});
+$("shopDone").onclick=()=>{ refreshMenu(); show(shopFrom); };
+$("shopGemsBtn").onclick=async()=>{
+  if(adGemsLeft()<=0) return;
+  show(null);
+  const r=await watchRewarded();
+  if(r.ok){ noteAdGems(); addGems(ECON.adGems); sfx.gem(); showReward(`+${ECON.adGems} gems!`,"Spend them in the shop.",()=>openShop(shopFrom)); }
+  else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.",()=>openShop(shopFrom),"📺");
+};
+
+/* ---------- v9: Daily missions ---------- */
+const M_POOL=[
+  {type:"lines",goal:15,txt:"Clear 15 lines",gems:3},
+  {type:"lines",goal:35,txt:"Clear 35 lines",gems:6},
+  {type:"combo",goal:3,txt:"Make a ×3 combo",gems:3},
+  {type:"combo",goal:5,txt:"Make a ×5 combo",gems:6},
+  {type:"score",goal:800,txt:"Score 800 in one game",gems:3},
+  {type:"score",goal:2000,txt:"Score 2,000 in one game",gems:6},
+  {type:"games",goal:3,txt:"Play 3 games",gems:3},
+  {type:"bigscore",goal:600,txt:"Score 600 on 10×10 or bigger",gems:4},
+  {type:"multi",goal:2,txt:"Clear 2 lines with one piece",gems:3},
+  {type:"multi",goal:3,txt:"Clear 3 lines with one piece",gems:5},
+  {type:"daily",goal:1,txt:"Finish the daily challenge",gems:3},
+  {type:"blocks",goal:120,txt:"Place 120 blocks",gems:3},
+  {type:"power",goal:1,txt:"Use a power-up",gems:2}
+];
+const M_ALL_BONUS=5;
+function missionsToday(){
+  let m=store.get("missions",null);
+  if(m && m.day===todayKey() && Array.isArray(m.list)) return m;
+  const r=mulberry32(todayKey()*31+7), list=[], used=new Set();
+  let guard=0;
+  while(list.length<3 && guard++<200){
+    const i=Math.floor(r()*M_POOL.length), q=M_POOL[i];
+    if(used.has(q.type)) continue; used.add(q.type);
+    list.push({i,prog:0,claimed:false});
+  }
+  m={day:todayKey(),list,bonus:false}; store.set("missions",m); return m;
+}
+function mDef(x){ return M_POOL[x.i]||M_POOL[0]; }
+function mDone(x){ return x.prog>=mDef(x).goal; }
+function missionUpdate(type,fn){
+  const m=missionsToday(); let changed=false, finished=false;
+  for(const x of m.list){ const d=mDef(x); if(d.type!==type||mDone(x)) continue;
+    const v=fn(x.prog); if(v!==x.prog){ x.prog=Math.min(d.goal,v); changed=true; if(mDone(x)) finished=true; } }
+  if(changed) store.set("missions",m);
+  if(finished && !(G&&G.tut)){ setTimeout(()=>{ toast("🎯 Mission done!"); sfx.gem(); },700); }
+}
+function missionAdd(type,n){ missionUpdate(type,p=>p+n); }
+function missionMax(type,v){ missionUpdate(type,p=>Math.max(p,v)); }
+function missionsClaimable(){ const m=missionsToday(); let n=m.list.filter(x=>mDone(x)&&!x.claimed).length; if(m.list.every(x=>x.claimed)&&!m.bonus) n++; return n; }
+function renderMissions(){
+  const m=missionsToday(), list=$("missionList"); list.innerHTML="";
+  m.list.forEach((x,idx)=>{
+    const d=mDef(x), row=document.createElement("div"); row.className="item"+(mDone(x)?" done":"");
+    const pct=Math.round(100*x.prog/d.goal);
+    row.innerHTML=`<div class="info"><b></b><span>${x.prog.toLocaleString()} / ${d.goal.toLocaleString()}</span><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+    row.querySelector("b").textContent=d.txt;
+    const btn=document.createElement("button");
+    if(x.claimed){ btn.className="btn owned"; btn.textContent="Done ✓"; btn.disabled=true; }
+    else if(mDone(x)){ btn.className="btn"; btn.innerHTML=`Claim <i class="gem"></i>${d.gems}`; btn.dataset.claim=idx; }
+    else { btn.className="btn owned"; btn.innerHTML=`<i class="gem"></i> ${d.gems}`; btn.disabled=true; }
+    row.appendChild(btn); list.appendChild(row);
+  });
+  const all=m.list.every(x=>x.claimed), row=document.createElement("div"); row.className="item"+(all?" done":"");
+  row.innerHTML=`<div class="info"><b>Finish all 3</b><span>Bonus for completing today's missions</span></div>`;
+  const btn=document.createElement("button");
+  if(m.bonus){ btn.className="btn owned"; btn.textContent="Done ✓"; btn.disabled=true; }
+  else if(all){ btn.className="btn"; btn.innerHTML=`Claim <i class="gem"></i>${M_ALL_BONUS}`; btn.dataset.claim="bonus"; }
+  else { btn.className="btn owned"; btn.innerHTML=`<i class="gem"></i> ${M_ALL_BONUS}`; btn.disabled=true; }
+  row.appendChild(btn); list.appendChild(row);
+}
+function openMissions(){ renderMissions(); show("missions"); }
+$("missionList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-claim]"); if(!b) return;
+  const m=missionsToday(); let g=0;
+  if(b.dataset.claim==="bonus"){ if(m.bonus||!m.list.every(x=>x.claimed)) return; m.bonus=true; g=M_ALL_BONUS; }
+  else { const x=m.list[+b.dataset.claim]; if(!x||x.claimed||!mDone(x)) return; x.claimed=true; g=mDef(x).gems; }
+  store.set("missions",m); addGems(g); sfx.gem(); buzz("mid"); renderMissions();
+});
+$("missionsDone").onclick=()=>{ refreshMenu(); show("menu"); };
+
+/* ---------- v9: First-game tutorial ---------- */
+const TUT={step:0,t0:0,timer:null};
+function tip(text,top){ const t=$("tutTip"); if(!text){ t.classList.remove("show"); return; } t.textContent=text; t.style.top=(top==null?8:top)+"px"; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show"); }
+function startTutorial(){
+  clearTimeout(TUT.timer);
+  audio(); newGame("classic",8); G.tut=true;
+  const N=8, y=N-1;
+  for(let x=0;x<N;x++) if(x<3||x>5) G.board[y][x]=(x*3+1)%COLORS.length;
+  G.board[y-1][0]=2; G.board[y-1][7]=4;
+  G.tray=[{sh:SHAPES[3],c:0},{sh:SHAPES[9],c:1},{sh:SHAPES[13],c:2}];
+  TUT.step=1; TUT.t0=now();
+  show(null); updateHUD();
+  tip("Drag the first piece into the gap ⬇");
+}
+function tutCleared(){
+  if(TUT.step!==1) return;
+  TUT.step=2; tip("Great! Fill any row or column to clear it. Clear lines back-to-back for combos and 💎");
+  clearTimeout(TUT.timer);
+  TUT.timer=setTimeout(()=>{ if(!G||!G.tut) return; TUT.step=3;
+    tip("Stuck? Use Undo, Hammer or Shuffle below. You get one of each free!", Math.max(8,L.trayY-90));
+    TUT.timer=setTimeout(tutEnd,4500); },4200);
+}
+function tutMissed(){ TUT.step=2; tip("Tip: a row only clears when it's full. Keep going!"); clearTimeout(TUT.timer); TUT.timer=setTimeout(tutEnd,3500); }
+function tutEnd(){ clearTimeout(TUT.timer); TUT.step=0; tip(null); store.set("tut",true); if(G&&G.tut){ G.tut=false; saveGame(); } }
+function drawTutHand(t){
+  if(!G||!G.tut||TUT.step!==1||drag||!G.tray[0]) return;
+  const r=trayPieceRect(0); if(!r) return;
+  const k=((t-TUT.t0)%2200)/2200, e=k<.15?0:k>.8?1:(k-.15)/.65, ease=e<.5?2*e*e:1-Math.pow(-2*e+2,2)/2;
+  const sx=r.x+r.w/2, sy=r.y+r.h/2, tx=L.bx+4.5*L.cell, ty=L.by+7.5*L.cell;
+  const x=sx+(tx-sx)*ease, y=sy+(ty-sy)*ease, c=r.c+(L.cell-r.c)*ease;
+  ctx.globalAlpha=k>.9?(1-k)*10*.5:.5;
+  for(const [px,py] of G.tray[0].sh) drawBlock(0,x-1.5*c+px*c,y-c/2+py*c,c);
+  ctx.globalAlpha=k>.9?(1-k)*10:1;
+  // On touch screens the piece floats above the finger, so the finger sits lower than the piece.
+  const lift = matchMedia("(pointer: coarse)").matches ? Math.max(L.cell*2.1,64)*ease : 0;
+  ctx.font=`${Math.round(L.cell8*0.8)}px sans-serif`; ctx.textAlign="center"; ctx.fillText("👆",x+c*0.3,y+c*1.2+lift-(lift?c*0.7:0));
+  ctx.globalAlpha=1;
+}
+
+/* ---------- v9: App version + update check (Google Play in-app updates) ---------- */
+const APPV={name:"web",code:0};
+const UPD={last:0,later:0,pending:null};
+async function checkUpdate(force){
+  const AU=Native.on&&Native.plugin("AppUpdate"); if(!AU) return;
+  if(!force && Date.now()-UPD.last<10*60000) return;
+  UPD.last=Date.now();
+  try{
+    const i=await AU.getAppUpdateInfo();
+    // updateAvailability 2 = UPDATE_AVAILABLE, 3 = an update already started downloading
+    if(!i) return;
+    if(+i.updateAvailability===3){ try{ await AU.performImmediateUpdate(); }catch(e){} return; }
+    if(+i.updateAvailability!==2) return;
+    if(APPV.code && (i.availableVersionCode|0)<=APPV.code) return;
+    UPD.pending=i; maybeShowUpdate();
+  }catch(e){}
+}
+function maybeShowUpdate(){
+  if(!UPD.pending) return;
+  if(UPD.later && Date.now()-UPD.later<30*60000) return;
+  const cur=current();
+  if(cur!=="menu" && cur!=="over") return;      // never interrupt a game
+  UPD.from=cur; show("update");
+}
+$("updNow").onclick=async()=>{
+  const AU=Native.plugin("AppUpdate"), i=UPD.pending||{};
+  UPD.later=Date.now();                          // don't ask again right away
+  show(UPD.from||"menu");
+  try{ if(AU && i.immediateUpdateAllowed){ await AU.performImmediateUpdate(); return; } }catch(e){}
+  try{ if(AU){ await AU.openAppStore(); return; } }catch(e){}
+  toast("Open Google Play to update");
+};
+$("updLater").onclick=()=>{ UPD.later=Date.now(); show(UPD.from||"menu"); };
+(async()=>{
+  const A=Native.on&&Native.plugin("App"); if(!A) { $("verLine").textContent="Web version"; return; }
+  try{ const i=await A.getInfo(); APPV.name=i.version||APPV.name; APPV.code=+i.build||0; }catch(e){}
+  $("verLine").textContent=`Version ${APPV.name}${APPV.code?" ("+APPV.code+")":""}`;
+  try{ A.addListener("appStateChange",s=>{ if(s&&s.isActive) setTimeout(()=>checkUpdate(false),1500); }); }catch(e){}
+  setTimeout(()=>checkUpdate(true),4000);
+})();
+
 /* ---------- Render loop ---------- */
 function frame(){
   ctx.clearRect(0,0,W,H);
@@ -1246,6 +1716,9 @@ function frame(){
       const bob = (!reduceMotion && ok && !G.over) ? Math.sin(t/600+i*1.3)*1.5 : 0;
       for(const [x,y] of pc.sh) drawBlock(pc.c,r.x+x*r.c,r.y+y*r.c+bob,r.c,ok?1:.3);
     }
+    drawTutHand(t);
+    // hammer aim: soft red tint over the board
+    if(G.hammer){ ctx.fillStyle=`rgba(226,54,111,${.08+.05*Math.sin(t/150)})`; roundRect(bx,by,boardSize,boardSize,10); ctx.fill(); }
     // dragged piece
     if(drag){ const pc=G.tray[drag.i]; if(pc){ const [w,h]=shapeSize(pc.sh), grow=Math.min(1,(t-drag.t0)/120), c0=drag.c0||L.trayCell, c=c0+(cell*0.96-c0)*grow;
       const left=drag.x-w*c/2, top=drag.y-drag.lift*grow-h*c/2;
@@ -1270,6 +1743,8 @@ function frame(){
 
 /* ---------- Boot ---------- */
 syncToggles(); updateGems();
+// Players who already played before v9 don't need the tutorial.
+if(!store.get("tut",false) && (SIZES.some(n=>getBest(n)>0) || readSave())) store.set("tut",true);
 G={mode:"classic",n:menuSize,board:emptyBoard(menuSize),tray:[null,null,null],score:0,streak:0,sinceClear:0,adRev:2,gemRev:0,over:true,day:todayKey(),seed:0,setIdx:0,gemsEarned:0,comboGem:0,lockUntil:0};
 resize(); refreshMenu(); updateHUD(); requestAnimationFrame(frame);
 Ads.init();
