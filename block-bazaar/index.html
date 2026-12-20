@@ -1838,7 +1838,7 @@ async function checkUpdate(force){
 }
 function maybeShowUpdate(){
   if(!UPD.pending) return;
-  if(UPD.later && Date.now()-UPD.later<30*60000) return;
+  /* always show at menu start */
   const cur=current();
   if(cur!=="menu" && cur!=="over") return;      // never interrupt a game
   UPD.from=cur; show("update");
@@ -1857,7 +1857,7 @@ $("updLater").onclick=()=>{ UPD.later=Date.now(); show(UPD.from||"menu"); };
   try{ const i=await A.getInfo(); APPV.name=i.version||APPV.name; APPV.code=+i.build||0; }catch(e){}
   $("verLine").textContent=`Version ${APPV.name}${APPV.code?" ("+APPV.code+")":""}`;
   try{ A.addListener("appStateChange",s=>{ if(s&&s.isActive) setTimeout(()=>checkUpdate(false),1500); }); }catch(e){}
-  setTimeout(()=>checkUpdate(true),4000);
+  setTimeout(()=>checkUpdate(true),800);
 })();
 
 /* ---------- Render loop ---------- */
