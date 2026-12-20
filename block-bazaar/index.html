@@ -692,5 +692,9 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{sprites=
 
 })();
 </script>
+<script>
+async function maybeShowUpdate(){try{var cap=window.Capacitor;var AU=cap&&cap.Plugins&&cap.Plugins.AppUpdate;if(!AU)return;var info=await AU.getAppUpdateInfo();if(info&&info.updateAvailability===2&&info.immediateUpdateAllowed){await AU.performImmediateUpdate();}}catch(e){}}
+window.addEventListener('load',function(){setTimeout(maybeShowUpdate,1500);});
+</script>
 </body>
 </html>
