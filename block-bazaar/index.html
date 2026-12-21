@@ -184,6 +184,12 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
 #powers .pw .ico,#revivePowers .pw .ico{font-size:18px}
 .pwshop{grid-template-columns:repeat(5,1fr);gap:6px}
 .pwshop .pw{font-size:12px;padding:6px 2px}
+/* v1.4: invite friends (referral) */
+#inviteBtn{position:relative}
+.refcode{font-size:34px;letter-spacing:6px}
+#refInput{text-transform:uppercase;letter-spacing:4px}
+.refstats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.refstats span{background:rgba(255,255,255,.1);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
 </style>
 </head>
 <body>
@@ -225,6 +231,7 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
         <div id="dailySide" style="position:absolute;right:10px;top:120px;background:#ff4757;color:#fff;border-radius:999px;padding:8px 10px;font-weight:700;box-shadow:0 4px 14px #0006">🎁 Daily gift</div>
         <button class="btn alt" id="claimBtn">Claim daily reward</button>
         <button class="btn teal" id="mpBtn">⚔️ Play with a friend</button>
+        <button class="btn rose" id="inviteBtn">🎁 Invite friends · both get <i class="gem"></i> 25 <span class="tag" id="inviteTag" style="display:none"></span></button>
         <div class="btnrow">
           <button class="btn alt" id="shopBtn">🛍️ Shop</button>
           <button class="btn alt" id="missionsBtn">🎯 Missions <span class="tag" id="missionTag" style="display:none"></span></button>
@@ -335,6 +342,27 @@ input.code{letter-spacing:6px;text-transform:uppercase;font-size:24px}
     </div>
     <div id="tutTip"></div>
     <div id="hammerTip">🔨 Tap a block to smash · tap here to cancel</div>
+
+    <div class="overlay" id="invite">
+      <div class="card">
+        <div class="bunting"></div>
+        <h2>🎁 Invite friends</h2>
+        <p>Share your code. When a friend installs the game and enters your code, <b>you both get 25 gems</b> 💎</p>
+        <div class="seglabel">Your invite code</div>
+        <div class="roomcode refcode" id="myRefCode">········</div>
+        <button class="btn" id="refShareBtn">📤 Share invite link</button>
+        <button class="btn alt" id="refCopyBtn">Copy code</button>
+        <div class="refstats"><span>👥 Friends joined: <b id="refFriends">0</b></span><span>💎 Earned: <b id="refEarned">0</b></span></div>
+        <div class="divider">got a friend's code?</div>
+        <div id="refRedeemBox">
+          <input class="txt code" id="refInput" maxlength="8" autocomplete="off" placeholder="FRIEND CODE" inputmode="text" aria-label="Friend invite code">
+          <button class="btn teal" id="refRedeemBtn">Redeem · get 25 gems</button>
+        </div>
+        <p class="small" id="refDoneNote" style="display:none"></p>
+        <div class="status" id="refStatus" aria-live="polite"></div>
+        <button class="btn alt" id="inviteBackBtn">Back</button>
+      </div>
+    </div>
 
     <div class="overlay" id="mp">
       <div class="card">
@@ -1040,7 +1068,7 @@ function place(i,gx,gy){
 }
 
 /* ---------- Overlays ---------- */
-const overlays=["menu","pause","revive","over","settings","mp","mpres","reward","shop","missions","update"];
+const overlays=["menu","pause","revive","over","settings","mp","mpres","reward","shop","missions","update","invite"];
 function current(){ return overlays.find(o=>$(o).classList.contains("show"))||null; }
 function show(id){
   overlays.forEach(o=>$(o).classList.toggle("show",o===id));
@@ -1257,6 +1285,7 @@ function onBack(){
   if(G&&G.hammer){ hammerOff(true); return; }
   if(open==="shop"){ $("shopDone").click(); return; }
   if(open==="missions"){ $("missionsDone").click(); return; }
+  if(open==="invite"){ $("inviteBackBtn").click(); return; }
   if(open==="update"){ $("updLater").click(); return; }
   if(open==="settings"){ show(settingsFrom); return; }
   if(open==="pause"){ show(null); return; }
@@ -1537,6 +1566,131 @@ $("shareBtn").onclick=async()=>{
 };
 $("rematchBtn").onclick=()=>{ if(!MP.linked) return; MP.meRematch=true; MP.send({t:"rematch"}); MP.showResult(false); MP.tryRematch(); };
 $("mpLeaveBtn").onclick=()=>MP.leave();
+
+
+/* ---------- v1.4: Invite friends (referral) ----------
+   Each install gets one invite code (7 random chars + 1 checksum char).
+   A friend who installs the game enters the code once: the claim is appended
+   to a shared ledger on the same Firebase database multiplayer uses, the
+   friend gets REF_GEMS straight away, and the inviter's app credits the same
+   amount next time it checks the ledger. Basic anti-cheat: checksum codes,
+   no self-referral, one redemption per install (checked locally and against
+   the ledger by the redeemer's own code), inviter paid once per unique
+   friend up to REF_MAX_FRIENDS. Gems are the game's coin currency.
+   NOTE: ledger lives in reserved room "RF001" (append-only message list)
+   because current database rules only allow rooms/<5-char code>. When the
+   Firebase rules gain a referrals/ node, move REF_ROOM there. */
+const REF_GEMS=25, REF_MAX_FRIENDS=20, REF_ROOM="RF001";
+const PLAY_URL="https://play.google.com/store/apps/details?id=com.blockbazaar.puzzle";
+function refChecksum(body){ let h=7; for(const ch of body) h=(h*31+CODE_CHARS.indexOf(ch)+1)%997; return CODE_CHARS[h%CODE_CHARS.length]; }
+function refValid(code){
+  code=String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  return code.length===8 && [...code].every(c=>CODE_CHARS.includes(c)) && refChecksum(code.slice(0,7))===code[7];
+}
+function myRefCode(){
+  let c=store.get("refCode","");
+  if(!refValid(c)){ const body=genCode(7); c=body+refChecksum(body); store.set("refCode",c); }
+  return c;
+}
+function refState(){ return Object.assign({redeemed:"",credited:[],earned:0}, store.get("refState",{})); }
+function saveRefState(st){ store.set("refState",st); }
+function refStatus(t,err=false){ const s=$("refStatus"); if(s){ s.textContent=t; s.classList.toggle("err",err); } }
+function renderInvite(){
+  const st=refState();
+  $("myRefCode").textContent=myRefCode();
+  $("refFriends").textContent=st.credited.length;
+  $("refEarned").textContent=st.earned;
+  const done=!!st.redeemed;
+  $("refRedeemBox").style.display=done?"none":"block";
+  $("refDoneNote").style.display=done?"block":"none";
+  if(done) $("refDoneNote").textContent="✓ You already used a friend's code ("+st.redeemed+") and got your 25 gems.";
+}
+async function refLedger(){
+  const d=await Net.req("GET",`rooms/${REF_ROOM}/m/g`);
+  return (d&&typeof d==="object")?Object.values(d).filter(x=>x&&x.t==="ref"):[];
+}
+let refChecking=false, refLastCheck=0;
+async function checkRefRewards(announce){
+  if(refChecking || Date.now()-refLastCheck<60000) return 0;
+  refChecking=true; refLastCheck=Date.now();
+  try{
+    const me=myRefCode(), st=refState(), claims=await refLedger();
+    const seen=new Set(st.credited); let fresh=0;
+    for(const c of claims){
+      if(c.to!==me || !refValid(c.by) || c.by===me || seen.has(c.by)) continue;
+      if(st.credited.length>=REF_MAX_FRIENDS) break;
+      seen.add(c.by); st.credited.push(c.by); fresh++;
+    }
+    if(fresh>0){
+      const gemsWon=fresh*REF_GEMS; st.earned+=gemsWon; saveRefState(st); addGems(gemsWon);
+      const tag=$("inviteTag"); if(tag){ tag.style.display="none"; }
+      if(announce && (current()==="menu"||current()==="invite")){
+        sfx.gem(); buzz("mid");
+        showReward("+"+gemsWon+" gems! 🎁",
+          fresh===1?"A friend joined with your invite code. You both got 25 gems!":fresh+" friends joined with your invite code. You both got 25 gems each!",
+          current()==="invite"?"invite":"menu");
+        renderInvite();
+      } else { toast("🎁 +"+gemsWon+" gems — a friend joined!"); }
+    }
+    return fresh;
+  }catch(e){ return 0; } finally { refChecking=false; }
+}
+async function redeemRefCode(raw){
+  const code=String(raw||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const me=myRefCode(), st=refState();
+  if(st.redeemed){ refStatus("You already used a friend's code.",true); return false; }
+  if(!refValid(code)){ refStatus("That code doesn't look right. Check it and try again.",true); return false; }
+  if(code===me){ refStatus("That's your own code — share it with a friend instead!",true); return false; }
+  if(navigator.onLine===false){ refStatus("You're offline. Connect to the internet to redeem.",true); return false; }
+  const btn=$("refRedeemBtn"); btn.disabled=true; refStatus("Checking code…");
+  try{
+    const claims=await refLedger();
+    if(claims.some(c=>c.by===me)){ // this install already redeemed (e.g. data cleared after redeeming)
+      st.redeemed=st.redeemed||code; saveRefState(st); renderInvite();
+      refStatus("This device already used an invite code.",true); return false;
+    }
+    await Net.req("POST",`rooms/${REF_ROOM}/m/g`,{t:"ref",to:code,by:me,v:1});
+  }catch(e){ refStatus("Can't reach the game server. Check your internet and try again.",true); return false; }
+  finally { btn.disabled=false; }
+  st.redeemed=code; saveRefState(st); addGems(REF_GEMS); sfx.gem(); buzz("mid");
+  renderInvite(); refStatus("");
+  showReward("+"+REF_GEMS+" gems! 🎁","Welcome bonus claimed. Your friend gets 25 gems too. Now share your own code!","invite");
+  return true;
+}
+function refShareText(){
+  const code=myRefCode();
+  return "Play Block Puzzle: Brain Blast with me! 🧩 Install it, open 🎁 Invite friends and enter my code "+code+" — we both get 25 gems 💎\n"
+    + PLAY_URL + "&referrer=" + encodeURIComponent("utm_source=referral&utm_medium=invite&ref="+code);
+}
+$("inviteBtn").onclick=()=>{ renderInvite(); refStatus(""); show("invite"); refLastCheck=0; checkRefRewards(true); };
+$("inviteBackBtn").onclick=()=>{ refreshMenu(); show("menu"); };
+$("refShareBtn").onclick=async()=>{
+  const text=refShareText();
+  try{ if(navigator.share){ await navigator.share({title:"Block Puzzle: Brain Blast",text}); return; } }
+  catch(e){ if(e&&e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(text); refStatus("Invite copied! Paste it to your friend."); }
+  catch(e){ refStatus("Your code is "+myRefCode()+" — send it to your friend."); }
+};
+$("refCopyBtn").onclick=async()=>{
+  try{ await navigator.clipboard.writeText(myRefCode()); refStatus("Code copied!"); }
+  catch(e){ refStatus("Your code is "+myRefCode()); }
+};
+$("refInput").addEventListener("input",e=>{ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8); });
+$("refRedeemBtn").onclick=()=>redeemRefCode($("refInput").value);
+$("refInput").addEventListener("keydown",e=>{ if(e.key==="Enter") redeemRefCode($("refInput").value); });
+/* Web invite link (?ref=CODE) pre-fills the friend's code; in-app, check for
+   inviter rewards shortly after start (update prompt still wins the menu). */
+(function(){
+  try{
+    const q=new URLSearchParams(location.search).get("ref");
+    if(q && refValid(q) && !refState().redeemed && q.toUpperCase()!==myRefCode()){
+      setTimeout(()=>{ renderInvite(); $("refInput").value=q.toUpperCase(); show("invite");
+        refStatus("Your friend's code is filled in — tap Redeem to get 25 gems!"); },900);
+      return;
+    }
+  }catch(e){}
+  setTimeout(()=>checkRefRewards(true),2500);
+})();
 
 /* ---------- v9: Power-ups ---------- */
 const PW_COST={undo:2,hint:2,hammer:3,shuffle:2,extra:2};
