@@ -1749,11 +1749,11 @@ async function redeemRefCode(raw){
 }
 function refPlayUrl(){
   const code=myRefCode();
-  return PLAY_URL + "&referrer=" + encodeURIComponent("utm_source=referral&utm_medium=invite&ref="+code);
+  return PLAY_URL + "&referrer=" + encodeURIComponent("invite="+code+"&utm_source=referral&utm_medium=invite");
 }
 function refShareMessage(){
   const code=myRefCode();
-  return "Play Block Puzzle: Brain Blast with me! 🧩 Install it from Google Play, open 🎁 Invite friends and enter my code "+code+" — we both get 25 gems 💎";
+  return "Play Block Puzzle: Brain Blast with me! 🧩 Install it from Google Play and open it — you get 25 gems and I get 25 too 💎 If the game asks, enter my code "+code;
 }
 function refShareText(){
   return refShareMessage()+"\n"+refPlayUrl();
@@ -1774,6 +1774,27 @@ $("refCopyBtn").onclick=async()=>{
 $("refInput").addEventListener("input",e=>{ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8); });
 $("refRedeemBtn").onclick=()=>redeemRefCode($("refInput").value);
 $("refInput").addEventListener("keydown",e=>{ if(e.key==="Enter") redeemRefCode($("refInput").value); });
+function parseInstallReferrer(raw){
+  try{
+    const q=new URLSearchParams(String(raw||""));
+    const code=String(q.get("invite")||q.get("ref")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    return refValid(code)?code:"";
+  }catch(e){ return ""; }
+}
+window.__installReferrer={parse:parseInstallReferrer};
+async function checkInstallReferrer(){
+  if(!Native.on || refState().redeemed || store.get("installRefChecked",false)) return false;
+  const P=Native.plugin("InstallReferrer");
+  if(!P || !P.getReferrer) return false;
+  try{
+    const r=await P.getReferrer();
+    const code=parseInstallReferrer(r && r.referrer);
+    store.set("installRefChecked",true);
+    if(!code || code===myRefCode()) return false;
+    return await redeemRefCode(code);
+  }catch(e){ return false; }
+}
+window.__installReferrer.check=checkInstallReferrer;
 /* Web invite link (?ref=CODE) pre-fills the friend's code; in-app, check for
    inviter rewards shortly after start (update prompt still wins the menu). */
 (function(){
@@ -1785,7 +1806,7 @@ $("refInput").addEventListener("keydown",e=>{ if(e.key==="Enter") redeemRefCode(
       return;
     }
   }catch(e){}
-  setTimeout(()=>checkRefRewards(true),2500);
+  setTimeout(async()=>{ const claimed=await checkInstallReferrer(); if(!claimed) checkRefRewards(true); },1800);
 })();
 
 /* ---------- v9: Power-ups ---------- */
