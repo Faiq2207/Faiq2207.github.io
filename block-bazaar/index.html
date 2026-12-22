@@ -1311,7 +1311,7 @@ $("overAdGems").onclick=async()=>{
 };
 $("overShareBtn").onclick=async()=>{
   const text="I scored "+(G?G.score:0)+" in Block Puzzle: Brain Blast! 🧩 Can you beat me?";
-  try{ if(navigator.share){ await navigator.share({title:"Block Puzzle: Brain Blast",text}); return; } }
+  try{ if(navigator.share){ await navigator.share({title:"Block Puzzle: Brain Blast",text,url:PLAY_URL}); return; } }
   catch(e){ if(e&&e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(text); toast("Copied!"); }
   catch(e){ toast("Score: "+(G?G.score:0)); }
@@ -1650,7 +1650,7 @@ $("mpStartBtn").onclick=()=>{
 };
 $("shareBtn").onclick=async()=>{
   const text=`Play Block Puzzle: Brain Blast with me! Room code: ${MP.code}`;
-  try{ if(navigator.share){ await navigator.share({text}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  try{ if(navigator.share){ await navigator.share({title:"Block Puzzle: Brain Blast",text,url:PLAY_URL}); return; } }catch(e){ if(e&&e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(MP.code); status("Code copied! Send it to your friend."); }
   catch(e){ status("Tell your friend this code: "+MP.code); }
 };
@@ -1747,16 +1747,22 @@ async function redeemRefCode(raw){
   showReward("+"+REF_GEMS+" gems! 🎁","Welcome bonus claimed. Your friend gets 25 gems too. Now share your own code!","invite");
   return true;
 }
-function refShareText(){
+function refPlayUrl(){
   const code=myRefCode();
-  return "Play Block Puzzle: Brain Blast with me! 🧩 Install it, open 🎁 Invite friends and enter my code "+code+" — we both get 25 gems 💎\n"
-    + PLAY_URL + "&referrer=" + encodeURIComponent("utm_source=referral&utm_medium=invite&ref="+code);
+  return PLAY_URL + "&referrer=" + encodeURIComponent("utm_source=referral&utm_medium=invite&ref="+code);
+}
+function refShareMessage(){
+  const code=myRefCode();
+  return "Play Block Puzzle: Brain Blast with me! 🧩 Install it from Google Play, open 🎁 Invite friends and enter my code "+code+" — we both get 25 gems 💎";
+}
+function refShareText(){
+  return refShareMessage()+"\n"+refPlayUrl();
 }
 $("inviteBtn").onclick=()=>{ renderInvite(); refStatus(""); show("invite"); refLastCheck=0; checkRefRewards(true); };
 $("inviteBackBtn").onclick=()=>{ refreshMenu(); show("menu"); };
 $("refShareBtn").onclick=async()=>{
   const text=refShareText();
-  try{ if(navigator.share){ await navigator.share({title:"Block Puzzle: Brain Blast",text}); return; } }
+  try{ if(navigator.share){ await navigator.share({title:"Block Puzzle: Brain Blast",text:refShareMessage(),url:refPlayUrl()}); return; } }
   catch(e){ if(e&&e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(text); refStatus("Invite copied! Paste it to your friend."); }
   catch(e){ refStatus("Your code is "+myRefCode()+" — send it to your friend."); }
