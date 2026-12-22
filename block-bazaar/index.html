@@ -196,6 +196,10 @@ body.xmas{background:
 body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-color:rgba(245,197,66,.75)}
 #xmasBtn{background:linear-gradient(180deg,#e63946,#b91c2e);color:#fff;box-shadow:0 5px 0 #7f1220}
 #dailySide.xmas{background:#b91c2e!important}
+#xmas2xBanner{display:none;margin-top:9px;background:linear-gradient(90deg,#b91c2e,#e63946,#b91c2e);border:2px solid #f5c542;color:#fff;border-radius:14px;padding:9px 10px;font-weight:900;line-height:1.25;box-shadow:0 4px 14px #0007}
+#xmas2xBanner.show{display:block}
+.xmas2xTag{background:#f5c542;color:#7f1220;border-radius:999px;padding:1px 7px;font-weight:900;white-space:nowrap}
+.studio{margin:2px 0 0;font-size:13px;font-weight:800;letter-spacing:.4px;color:#ffd36b;text-transform:uppercase}
 .refcode{font-size:34px;letter-spacing:6px}
 #refInput{text-transform:uppercase;letter-spacing:4px}
 .refstats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
@@ -230,7 +234,9 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
         <div class="logo"><i style="background:#f5a90a"></i><i style="background:#e2366f"></i><i style="background:#13b5c8"></i><i style="background:#0e9f6e"></i></div>
         <h1 class="title">Block Puzzle<br>Brain Blast</h1>
         <p>Drag blocks onto the board. Fill a row or column to clear it.</p>
+        <div class="studio" id="studioName">by FaiqPlay Studio</div>
         <button class="btn" id="xmasBtn" style="display:none">🎄 Christmas event · Santa gifts 🎅</button>
+        <div id="xmas2xBanner" role="status">🎄 CHRISTMAS 2X REWARDS 🎅<br>Daily check-in &amp; video gems double until 25 Dec!</div>
         <button class="btn rose" id="resumeBtn" style="display:none">Continue</button>
         <div class="seglabel">Board size</div>
         <div class="seg" id="sizeSeg" role="group" aria-label="Board size">
@@ -248,7 +254,7 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
           <button class="btn alt" id="missionsBtn">🎯 Missions <span class="tag" id="missionTag" style="display:none"></span></button>
           <button class="btn alt" id="settingsBtn" aria-label="Settings">⚙️</button>
         </div>
-        <button class="btn alt" id="freeGemsBtn" style="display:none"><span>▶ Free</span><i class="gem"></i><span id="freeGemsLbl">+5</span></button>
+        <button class="btn alt" id="freeGemsBtn" style="display:none"><span id="freeGemsPrefix">▶ Free</span><i class="gem"></i><span id="freeGemsLbl">+5</span></button>
       </div>
     </div>
 
@@ -312,6 +318,7 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
         <div class="row">How to play <button class="btn alt" id="tutAgainBtn" style="width:auto;margin:0;padding:6px 14px;font-size:15px">Show me</button></div>
         <button class="btn" id="settingsDone">Done</button>
         <button class="btn alt" id="feedbackBtn">✉️ Send feedback</button>
+        <div class="small">Block Puzzle: Brain Blast by <b>FaiqPlay Studio</b></div>
         <div class="small"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
         <div class="ver" id="verLine"></div>
       </div>
@@ -479,6 +486,22 @@ const XMAS = (()=>{ try{ const q=new URLSearchParams(location.search).get("xmas"
   if(q==="1") return true; if(q==="0") return false; }catch(e){}
   const d=new Date(), m=d.getMonth()+1, day=d.getDate();
   return m===12 || (m===1 && day<=6); })();
+/* Christmas Double Rewards: 22–25 Dec 2026 inclusive, by Asia/Karachi date.
+   Daily check-in (streak reward + Santa bonus) and rewarded-video gem payouts
+   are doubled; from 26 Dec PKT they automatically return to normal.
+   ?xmas2x=1 / ?xmas2x=0 overrides for testing, like ?xmas=. */
+function pktDayKey(date=new Date()){
+  try{
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+    const v={}; for(const part of parts) v[part.type]=part.value;
+    return (+v.year)*10000+(+v.month)*100+(+v.day);
+  }catch(e){ return dayKey(date); }
+}
+const XMAS_DOUBLE = (()=>{ try{ const q=new URLSearchParams(location.search).get("xmas2x");
+  if(q==="1") return true; if(q==="0") return false; }catch(e){}
+  const k=pktDayKey(); return k>=20261222 && k<=20261225; })();
+const rewardMultiplier=()=>XMAS_DOUBLE?2:1;
+const videoGemReward=()=>ECON.adGems*rewardMultiplier();
 
 /* ---------- Native helpers ---------- */
 const Native={
@@ -518,6 +541,9 @@ function markDailyHistory(day){
   if(!h.includes(day)){ h.push(day); store.set("dailyHistory",h.slice(-400)); }
 }
 function dailyCoinsReward(streakCount){ return 3+Math.min(Math.max(streakCount,1)-1,4); } // paid in gems
+function dailyClaimReward(streakCount){
+  return (dailyCoinsReward(streakCount)+(XMAS?ECON.xmasDailyBonus:0))*rewardMultiplier();
+}
 function renderCalendar(){
   const el=$("calendar");
   if(el){ // calendar grid is optional; claim/Santa labels below must always refresh
@@ -536,12 +562,13 @@ function renderCalendar(){
   cb.disabled=claimed;
   const nextCount = store.get("dstreak",{last:0,count:0}).last===yesterdayKey() ? streakInfo().count+1
                   : store.get("dstreak",{last:0,count:0}).last===todayKey() ? Math.max(streakInfo().count,1) : 1;
-  const xmasBonus = XMAS ? ECON.xmasDailyBonus : 0;
-  cb.innerHTML = claimed ? (XMAS ? "🎅 Santa gift claimed ✓" : "Daily reward claimed ✓")
-    : XMAS ? '🎅 Claim Santa gift · +'+(dailyCoinsReward(nextCount)+xmasBonus)+' <i class="gem"></i> gems'
-    : 'Claim daily reward · +'+dailyCoinsReward(nextCount)+' <i class="gem"></i> gems';
-  const ds=$("dailySide"); if(ds){ ds.textContent = XMAS ? "🎅 Santa gift" : "🎁 Daily gift"; ds.classList.toggle("xmas",XMAS); }
+  cb.innerHTML = claimed ? (XMAS_DOUBLE ? "🎅 Santa gift claimed ✓ · Christmas 2X until 25 Dec" : XMAS ? "🎅 Santa gift claimed ✓" : "Daily reward claimed ✓")
+    : XMAS_DOUBLE ? '🎅 Claim Santa gift <span class="xmas2xTag">Christmas 2X</span> · +'+dailyClaimReward(nextCount)+' <i class="gem"></i> gems'
+    : XMAS ? '🎅 Claim Santa gift · +'+dailyClaimReward(nextCount)+' <i class="gem"></i> gems'
+    : 'Claim daily reward · +'+dailyClaimReward(nextCount)+' <i class="gem"></i> gems';
+  const ds=$("dailySide"); if(ds){ ds.textContent = XMAS_DOUBLE ? "🎅 Santa gift · 2X" : XMAS ? "🎅 Santa gift" : "🎁 Daily gift"; ds.classList.toggle("xmas",XMAS); }
   const xb=$("xmasBtn"); if(xb) xb.style.display = XMAS ? "flex" : "none";
+  const banner=$("xmas2xBanner"); if(banner) banner.classList.toggle("show",XMAS_DOUBLE);
 }
 function claimDailyReward(){
   if(store.get("dailyClaim",0)===todayKey()) return;
@@ -550,9 +577,9 @@ function claimDailyReward(){
   store.set("dstreak",{last:todayKey(),count});
   store.set("dailyClaim",todayKey());
   markDailyHistory(todayKey());
-  const reward=dailyCoinsReward(count)+(XMAS?ECON.xmasDailyBonus:0);
+  const reward=dailyClaimReward(count);
   addGems(reward); sfx.gem(); buzz("mid");
-  toast(XMAS ? "🎅 +"+reward+" 💎 Santa gift!" : "+"+reward+" 💎 daily reward!");
+  toast(XMAS_DOUBLE ? "🎅 +"+reward+" 💎 Santa gift · Christmas 2X!" : XMAS ? "🎅 +"+reward+" 💎 Santa gift!" : "+"+reward+" 💎 daily reward!");
   renderCalendar(); updateMeta(); refreshMenu();
 }
 function updateMeta(){
@@ -1175,11 +1202,15 @@ function refreshMenu(){
   refreshAdButtons();
 }
 function refreshAdButtons(){
-  const left=adGemsLeft(), native=Ads.native;
+  const left=adGemsLeft(), native=Ads.native, videoReward=videoGemReward();
+  const videoLabel=XMAS_DOUBLE ? '▶ Watch ad · <span class="xmas2xTag">Christmas 2X</span> for <i class="gem"></i> +'+videoReward
+                               : '▶ Watch ad for <i class="gem"></i> +'+videoReward;
+  for(const id of ["reviveGetGems","overAdGems","shopGemsBtn"]){ const b=$(id); if(b) b.innerHTML=videoLabel; }
+  const prefix=$("freeGemsPrefix"); if(prefix) prefix.innerHTML=XMAS_DOUBLE ? '▶ <span class="xmas2xTag">Christmas 2X</span> Free' : "▶ Free";
   $("freeGemsBtn").style.display = native ? "flex" : "none";
   $("shopGemsBtn").style.display = native && left>0 ? "flex" : "none";
   $("freeGemsBtn").disabled = left<=0;
-  $("freeGemsLbl").textContent = left>0 ? "+"+ECON.adGems : "Tomorrow";
+  $("freeGemsLbl").textContent = left>0 ? "+"+videoReward : "Tomorrow";
 }
 
 /* ---------- Game flow ---------- */
@@ -1228,7 +1259,7 @@ $("reviveGem").onclick=()=>{
 $("reviveGetGems").onclick=async()=>{
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ noteAdGems(); addGems(ECON.adGems); sfx.gem(); showReward(`+${ECON.adGems} gems!`,"Now you can revive.",openRevive); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Now you can revive.",openRevive); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.", openRevive, "📺");
 };
 $("reviveNo").onclick=()=>{ show(null); endGame(); };
@@ -1275,7 +1306,7 @@ function endGame(){
 $("overAdGems").onclick=async()=>{
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ noteAdGems(); addGems(ECON.adGems); sfx.gem(); $("overAdGems").style.display=adGemsLeft()>0?"flex":"none"; showReward(`+${ECON.adGems} gems!`,"Spend them on revives.","over"); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); $("overAdGems").style.display=adGemsLeft()>0?"flex":"none"; showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Spend them on revives.","over"); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.","over","📺");
 };
 $("overShareBtn").onclick=async()=>{
@@ -1325,7 +1356,7 @@ $("freeGemsBtn").onclick=async()=>{
   if(adGemsLeft()<=0) return;
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ noteAdGems(); addGems(ECON.adGems); sfx.gem(); refreshMenu(); showReward(`+${ECON.adGems} gems!`,`You can get free gems ${adGemsLeft()} more times today.`,"menu"); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); refreshMenu(); showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,`You can get free gems ${adGemsLeft()} more times today.`,"menu"); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.","menu","📺");
 };
 let settingsFrom="menu";
@@ -1916,7 +1947,7 @@ $("shopGemsBtn").onclick=async()=>{
   if(adGemsLeft()<=0) return;
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ noteAdGems(); addGems(ECON.adGems); sfx.gem(); showReward(`+${ECON.adGems} gems!`,"Spend them in the shop.",()=>openShop(shopFrom)); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Spend them in the shop.",()=>openShop(shopFrom)); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.",()=>openShop(shopFrom),"📺");
 };
 
