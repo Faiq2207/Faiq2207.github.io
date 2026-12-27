@@ -2189,7 +2189,7 @@ const Cloud={
   fail(detail){
     const msg=String(detail||"unknown error").replace(/\s+/g," ").slice(0,180);
     this.status("⚠️ Google sign-in failed: "+msg,true);
-    this.showMsg("Google sign-in failed — see message above",true,5200);
+    this.showMsg("Google sign-in failed: "+msg,true,9000); const st=$("cloudStatus"); if(st&&st.scrollIntoView) st.scrollIntoView({behavior:"smooth",block:"center"});
   },
   errorText(e){
     if(!e) return "unknown error";
@@ -2231,7 +2231,7 @@ const Cloud={
       // Android native plugin path
       const FA=Native.on&&Native.plugin("FirebaseAuthentication");
       if(FA){
-        const res=await FA.signInWithGoogle();
+        let res; try{ res=await FA.signInWithGoogle(); }catch(e1){ try{ res=await FA.signInWithGoogle({useCredentialManager:false}); }catch(e2){ throw e2; } }
         const u=res&&res.user;
         if(!u) throw new Error("Google returned no account. Please tap Sign in and choose an account.");
         this.user={uid:u.uid,email:u.email||"",name:u.displayName||u.email||"Google player",photo:u.photoUrl||"",
@@ -2353,7 +2353,7 @@ const Cloud={
 };
 
 /* ---------- App version + auto-update check (all platforms) ---------- */
-const APPV={name:"1.2.23",code:23};
+const APPV={name:"1.2.24",code:24};
 const PLATFORM=Native.on?"android":((window.__BB_WINDOWS__||/Electron/.test(navigator.userAgent)||location.protocol==="file:")?"windows":"web");
 const VERSION_URL="https://faiq2207.github.io/block-bazaar/version.json";
 const WINDOWS_URL="https://faiq2207.github.io/block-bazaar/windows/Block-Puzzle-Brain-Blast-Windows.html";
