@@ -2123,7 +2123,7 @@ function drawTutHand(t){
 
 
 /* ---------- Google sign-in + cloud save (web / Windows / Android) ---------- */
-/* Config comes from version.json: googleClientId + firebaseApiKey.
+/* Config comes from version.json: googleClientId + firebaseApiKey + firebaseDatabaseUrl.
    Web/Windows(Electron loads the web origin): Google Identity Services -> Firebase Auth REST -> RTDB users/<uid>/save.
    Android: uses native FirebaseAuthentication plugin when present in the app build (WebView GIS is blocked by Google). */
 const Cloud={
@@ -2135,7 +2135,10 @@ const Cloud={
   restore(d){ Object.keys(d||{}).forEach(k=>{ try{localStorage.setItem("bb_"+k,JSON.stringify(d[k]));}catch(e){} }); },
   async config(){ if(this.cfg) return this.cfg;
     try{ const r=await fetch(VERSION_URL+"?t="+Date.now(),{cache:"no-store"}); if(r.ok) this.cfg=await r.json(); }catch(e){}
-    return this.cfg||{}; },
+    const c=this.cfg||{}, f=c.firebase||{};
+    c.firebaseApiKey=c.firebaseApiKey||f.apiKey||""; c.googleClientId=c.googleClientId||f.googleClientId||"";
+    c.firebaseDatabaseUrl=c.firebaseDatabaseUrl||c.databaseURL||f.databaseURL||DB_URL;
+    this.cfg=c; return c; },
   async refresh(){ const a=store.get("googleAuth",null); if(!a||!a.refreshToken) return false;
     const cfg=await this.config(); if(!cfg.firebaseApiKey) return false;
     try{ const r=await fetch("https://securetoken.googleapis.com/v1/token?key="+cfg.firebaseApiKey,{method:"POST",
@@ -2180,7 +2183,8 @@ const Cloud={
   async sync(force){
     if(!this.user||!this.user.idToken||this.busy) return; this.busy=true;
     try{
-      const base=DB_URL+"/users/"+encodeURIComponent(this.user.uid)+"/save.json?auth="+encodeURIComponent(this.user.idToken);
+      const cfg=await this.config();
+      const base=String(cfg.firebaseDatabaseUrl||DB_URL).replace(/\/$/,"")+"/users/"+encodeURIComponent(this.user.uid)+"/save.json?auth="+encodeURIComponent(this.user.idToken);
       const r=await fetch(base,{cache:"no-store"});
       if(r.status===401 && await this.refresh()){ this.busy=false; return this.sync(force); }
       const cloud=r.ok?await r.json():null;

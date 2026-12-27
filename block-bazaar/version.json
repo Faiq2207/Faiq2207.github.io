@@ -1,14 +1,28 @@
 {
   "version": "1.2.21",
   "code": 21,
-  "webVersion": "1.2.21", "webCode": 21,
-  "windowsVersion": "1.2.21", "windowsCode": 21,
-  "androidVersion": "1.2.18", "androidCode": 18,
+  "webVersion": "1.2.21",
+  "webCode": 21,
+  "windowsVersion": "1.2.21",
+  "windowsCode": 21,
+  "androidVersion": "1.2.18",
+  "androidCode": 18,
   "notes": "New Year 3X gems, half-price shop, new skins, Windows version, Android + Windows download buttons, Google sign-in cloud save, auto-update check.",
   "androidUrl": "https://play.google.com/store/apps/details?id=com.blockbazaar.puzzle",
   "windowsUrl": "https://faiq2207.github.io/block-bazaar/windows/Block-Puzzle-Brain-Blast-Windows.html",
   "webUrl": "https://faiq2207.github.io/block-bazaar/",
-  "googleClientId": "",
-  "firebaseApiKey": "",
-  "updated": "2026-12-27"
+  "googleClientId": "687810539944-hste6mjjgggfvoau4m8v2hjpeol4agg2.apps.googleusercontent.com",
+  "firebaseApiKey": "AIzaSyDPW6wJRTwnuSYpR_7GKP43rO4mGtsaUhk",
+  "updated": "2026-12-27",
+  "firebase": {
+    "apiKey": "AIzaSyDPW6wJRTwnuSYpR_7GKP43rO4mGtsaUhk",
+    "authDomain": "block-puzzle-7d310.firebaseapp.com",
+    "databaseURL": "https://block-puzzle-7d310-default-rtdb.firebaseio.com",
+    "projectId": "block-puzzle-7d310",
+    "appId": "1:687810539944:web:7dcdb4efb20212ed226d9d"
+  },
+  "firebaseProjectId": "block-puzzle-7d310",
+  "firebaseAuthDomain": "block-puzzle-7d310.firebaseapp.com",
+  "firebaseDatabaseUrl": "https://block-puzzle-7d310-default-rtdb.firebaseio.com",
+  "firebaseAppId": "1:687810539944:web:7dcdb4efb20212ed226d9d"
 }
