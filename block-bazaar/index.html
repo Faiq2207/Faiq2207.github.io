@@ -235,8 +235,9 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
         <h1 class="title">Block Puzzle<br>Brain Blast</h1>
         <p>Drag blocks onto the board. Fill a row or column to clear it.</p>
         <div class="studio" id="studioName">by FaiqPlay Studio</div>
-        <button class="btn" id="xmasBtn" style="display:none">🎄 Christmas event · Santa gifts 🎅</button>
-        <div id="xmas2xBanner" role="status">🎄 CHRISTMAS 2X REWARDS 🎅<br>Daily check-in &amp; video gems double until 25 Dec!</div>
+        <button class="btn" id="xmasBtn" style="display:none">🎆 New Year event · free skin + prize 🎁</button>
+        <div id="xmas2xBanner" role="status">🎆 NEW YEAR 3X VIDEO GEMS + HALF-PRICE SHOP 🎁<br>Watch ads for 3X gems · shop 50% off until 5 Jan!</div>
+        <button class="btn" id="nyPrizeBtn" style="display:none">🎁 Claim New Year prize · +50 gems</button>
         <button class="btn rose" id="resumeBtn" style="display:none">Continue</button>
         <div class="seglabel">Board size</div>
         <div class="seg" id="sizeSeg" role="group" aria-label="Board size">
@@ -501,7 +502,9 @@ const XMAS_DOUBLE = (()=>{ try{ const q=new URLSearchParams(location.search).get
   if(q==="1") return true; if(q==="0") return false; }catch(e){}
   const k=pktDayKey(); return k>=20261222 && k<=20261225; })();
 const rewardMultiplier=()=>XMAS_DOUBLE?2:1;
-const videoGemReward=()=>ECON.adGems*rewardMultiplier();
+const NEWYEAR=(()=>{try{const q=new URLSearchParams(location.search).get("newyear");if(q==="1")return true;if(q==="0")return false;}catch(e){}const k=pktDayKey();return k>=20261227&&k<=20270105;})();
+const videoGemReward=()=>ECON.adGems*(NEWYEAR?3:rewardMultiplier());
+const salePrice=price=>NEWYEAR?Math.ceil(price/2):price;
 
 /* ---------- Native helpers ---------- */
 const Native={
@@ -542,7 +545,7 @@ function markDailyHistory(day){
 }
 function dailyCoinsReward(streakCount){ return 3+Math.min(Math.max(streakCount,1)-1,4); } // paid in gems
 function dailyClaimReward(streakCount){
-  return (dailyCoinsReward(streakCount)+(XMAS?ECON.xmasDailyBonus:0))*rewardMultiplier();
+  return NEWYEAR?dailyCoinsReward(streakCount)+5:(dailyCoinsReward(streakCount)+(XMAS?ECON.xmasDailyBonus:0))*rewardMultiplier();
 }
 function renderCalendar(){
   const el=$("calendar");
@@ -562,13 +565,14 @@ function renderCalendar(){
   cb.disabled=claimed;
   const nextCount = store.get("dstreak",{last:0,count:0}).last===yesterdayKey() ? streakInfo().count+1
                   : store.get("dstreak",{last:0,count:0}).last===todayKey() ? Math.max(streakInfo().count,1) : 1;
-  cb.innerHTML = claimed ? (XMAS_DOUBLE ? "🎅 Santa gift claimed ✓ · Christmas 2X until 25 Dec" : XMAS ? "🎅 Santa gift claimed ✓" : "Daily reward claimed ✓")
+  cb.innerHTML = claimed ? (NEWYEAR ? "🎆 New Year gift claimed ✓ · 3X video gems until 5 Jan" : XMAS_DOUBLE ? "🎅 Santa gift claimed ✓ · Christmas 2X until 25 Dec" : XMAS ? "🎅 Santa gift claimed ✓" : "Daily reward claimed ✓")
     : XMAS_DOUBLE ? '🎅 Claim Santa gift <span class="xmas2xTag">Christmas 2X</span> · +'+dailyClaimReward(nextCount)+' <i class="gem"></i> gems'
+    : NEWYEAR ? '🎆 Claim New Year gift · +'+dailyClaimReward(nextCount)+' <i class="gem"></i> gems'
     : XMAS ? '🎅 Claim Santa gift · +'+dailyClaimReward(nextCount)+' <i class="gem"></i> gems'
     : 'Claim daily reward · +'+dailyClaimReward(nextCount)+' <i class="gem"></i> gems';
-  const ds=$("dailySide"); if(ds){ ds.textContent = XMAS_DOUBLE ? "🎅 Santa gift · 2X" : XMAS ? "🎅 Santa gift" : "🎁 Daily gift"; ds.classList.toggle("xmas",XMAS); }
-  const xb=$("xmasBtn"); if(xb) xb.style.display = XMAS ? "flex" : "none";
-  const banner=$("xmas2xBanner"); if(banner) banner.classList.toggle("show",XMAS_DOUBLE);
+  const ds=$("dailySide"); if(ds){ ds.textContent = NEWYEAR ? "🎆 New Year gift" : XMAS_DOUBLE ? "🎅 Santa gift · 2X" : XMAS ? "🎅 Santa gift" : "🎁 Daily gift"; ds.classList.toggle("xmas",XMAS||NEWYEAR); }
+  const xb=$("xmasBtn"); if(xb) xb.style.display=(XMAS||NEWYEAR)?"flex":"none"; const np=$("nyPrizeBtn"); if(np) np.style.display=(NEWYEAR&&!store.get("nyPrize2027",false))?"flex":"none";
+  const banner=$("xmas2xBanner"); if(banner){banner.classList.toggle("show",XMAS_DOUBLE||NEWYEAR);banner.innerHTML=NEWYEAR?"🎆 NEW YEAR 3X VIDEO GEMS + HALF-PRICE SHOP 🎁<br>Watch ads for 3X gems · shop 50% off until 5 Jan!":"🎄 CHRISTMAS 2X REWARDS 🎅<br>Daily check-in & video gems double until 25 Dec!";}
 }
 function claimDailyReward(){
   if(store.get("dailyClaim",0)===todayKey()) return;
@@ -579,7 +583,7 @@ function claimDailyReward(){
   markDailyHistory(todayKey());
   const reward=dailyClaimReward(count);
   addGems(reward); sfx.gem(); buzz("mid");
-  toast(XMAS_DOUBLE ? "🎅 +"+reward+" 💎 Santa gift · Christmas 2X!" : XMAS ? "🎅 +"+reward+" 💎 Santa gift!" : "+"+reward+" 💎 daily reward!");
+  toast(NEWYEAR ? "🎆 +"+reward+" 💎 New Year gift!" : XMAS_DOUBLE ? "🎅 +"+reward+" 💎 Santa gift · Christmas 2X!" : XMAS ? "🎅 +"+reward+" 💎 Santa gift!" : "+"+reward+" 💎 daily reward!");
   renderCalendar(); updateMeta(); refreshMenu();
 }
 function updateMeta(){
@@ -711,19 +715,23 @@ const THEMES = [
    rim:["#d62839","#f5c542","#1e7a46"],panel:["#0e3d2c","#07231a"],cells:["#124733","#0d3a2a"],
    colors:[["#d62839","#ff8fa3","#8f1220"],["#1e7a46","#6fe3a5","#0d4d2a"],["#f5c542","#ffe9a8","#a87b00"],
            ["#f4f7f5","#ffffff","#9fb3a8"],["#0e7c86","#7fe7dc","#074a52"],["#e56399","#ffb3d1","#9d2c5c"],
-           ["#274690","#8fb3ff","#14295c"]]}
+           ["#274690","#8fb3ff","#14295c"]]},
+  {id:"newyear",name:"🎆 New Year 2027",desc:"Midnight fireworks & gold · free seasonal",price:0,motif:"star",glow:true,rim:["#ffd700","#ff2fd6","#22f0ff"],panel:["#0a0a2e","#05051a"],cells:["#141442","#101036"],colors:[["#ffd700","#fff3a0","#a68e00"],["#ff2fd6","#ff9cf0","#a3008a"],["#22f0ff","#a8fbff","#0098a8"],["#7a5cff","#c4b6ff","#3f23b8"],["#ff6b35","#ffb59e","#b33a12"],["#2ee66b","#a8ffc4","#128a3e"],["#f4f7ff","#ffffff","#9aa7d9"]]},
+  {id:"ocean",name:"Ocean Deep",desc:"Coral, waves and deep blue",price:90,motif:"ring",rim:["#00b4d8","#0077b6","#90e0ef"],panel:["#04263b","#021a2a"],cells:["#07334d","#062c42"],colors:[["#00b4d8","#90e0ef","#0077b6"],["#ff7b54","#ffc3a6","#c24a24"],["#2ee6a8","#a8ffdd","#12996b"],["#ffd166","#ffe9a8","#b28b00"],["#ef476f","#ffb3c6","#b01e46"],["#118ab2","#7fd1e8","#0a5a75"],["#f4f7ff","#ffffff","#9aa7d9"]]},
+  {id:"candy",name:"Candy Pop",desc:"Sweet pink, mint and lemon",price:70,motif:"diamond",rim:["#ff8fab","#ffc2d1","#b8f1cc"],panel:["#3d1030","#2a0a21"],cells:["#4d1740","#421336"],colors:[["#ff5d8f","#ffb3c6","#c22a5a"],["#7bf1a8","#c8ffe0","#2e9e5b"],["#ffe45e","#fff6b3","#bfa31a"],["#6ecbff","#c4ecff","#2a7fb8"],["#c39bff","#e6d4ff","#7a4fc2"],["#ff9e5e","#ffd0ae","#c25e1e"],["#fff5f7","#ffffff","#c9a7b3"]]}
 ];
 const themeById = id => THEMES.find(t=>t.id===id) || THEMES[0];
 let theme = themeById(store.get("theme","bazaar"));
 /* In season, switch to the Christmas board once; the player's later shop choice is respected. */
-if(XMAS && !store.get("xmasSeen",false)){
+if(NEWYEAR && !store.get("nySeen2027",false)){store.set("nySeen2027",true);if(theme.id!=="newyear"){store.set("preNyTheme",theme.id);theme=themeById("newyear");store.set("theme","newyear");}}
+if(XMAS && !NEWYEAR && !store.get("xmasSeen",false)){
   store.set("xmasSeen",true);
   if(theme.id!=="christmas"){ store.set("preXmasTheme",theme.id); theme=themeById("christmas"); store.set("theme","christmas"); }
 }
 let COLORS = theme.colors;
 function ownedThemes(){ const o=store.get("themes",["bazaar"]); const list=Array.isArray(o)?o.slice():["bazaar"];
-  if(!list.includes("christmas")) list.push("christmas"); return list; } // free seasonal keepsake
-function applyXmasChrome(){ document.body.classList.toggle("xmas", XMAS || theme.id==="christmas"); }
+  if(!list.includes("christmas")) list.push("christmas"); if(NEWYEAR&&!list.includes("newyear")) list.push("newyear"); return list; } // free seasonal keepsake
+function applyXmasChrome(){ document.body.classList.toggle("xmas", NEWYEAR||XMAS||theme.id==="christmas"||theme.id==="newyear"); }
 function setTheme(id){ theme=themeById(id); COLORS=theme.colors; store.set("theme",theme.id); sprites={}; buildBoardBg(); applyXmasChrome(); }
 
 /* ---------- RNG ---------- */
@@ -1203,10 +1211,10 @@ function refreshMenu(){
 }
 function refreshAdButtons(){
   const left=adGemsLeft(), native=Ads.native, videoReward=videoGemReward();
-  const videoLabel=XMAS_DOUBLE ? '▶ Watch ad · <span class="xmas2xTag">Christmas 2X</span> for <i class="gem"></i> +'+videoReward
+  const videoLabel=NEWYEAR ? '▶ Watch ad · <span class="xmas2xTag">New Year 3X</span> for <i class="gem"></i> +'+videoReward : XMAS_DOUBLE ? '▶ Watch ad · <span class="xmas2xTag">Christmas 2X</span> for <i class="gem"></i> +'+videoReward
                                : '▶ Watch ad for <i class="gem"></i> +'+videoReward;
   for(const id of ["reviveGetGems","overAdGems","shopGemsBtn"]){ const b=$(id); if(b) b.innerHTML=videoLabel; }
-  const prefix=$("freeGemsPrefix"); if(prefix) prefix.innerHTML=XMAS_DOUBLE ? '▶ <span class="xmas2xTag">Christmas 2X</span> Free' : "▶ Free";
+  const prefix=$("freeGemsPrefix"); if(prefix) prefix.innerHTML=NEWYEAR ? '▶ <span class="xmas2xTag">New Year 3X</span> Free' : XMAS_DOUBLE ? '▶ <span class="xmas2xTag">Christmas 2X</span> Free' : "▶ Free";
   $("freeGemsBtn").style.display = native ? "flex" : "none";
   $("shopGemsBtn").style.display = native && left>0 ? "flex" : "none";
   $("freeGemsBtn").disabled = left<=0;
@@ -1259,7 +1267,7 @@ $("reviveGem").onclick=()=>{
 $("reviveGetGems").onclick=async()=>{
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Now you can revive.",openRevive); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); showReward(`+${reward} gems!${NEWYEAR?" 🎆 New Year 3X":XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Now you can revive.",openRevive); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.", openRevive, "📺");
 };
 $("reviveNo").onclick=()=>{ show(null); endGame(); };
@@ -1306,7 +1314,7 @@ function endGame(){
 $("overAdGems").onclick=async()=>{
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); $("overAdGems").style.display=adGemsLeft()>0?"flex":"none"; showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Spend them on revives.","over"); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); $("overAdGems").style.display=adGemsLeft()>0?"flex":"none"; showReward(`+${reward} gems!${NEWYEAR?" 🎆 New Year 3X":XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Spend them on revives.","over"); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.","over","📺");
 };
 $("overShareBtn").onclick=async()=>{
@@ -1323,8 +1331,8 @@ $("rateBtn").onclick=()=>{
   if(B&&B.open) B.open({url}); else window.open(url,"_blank");
 };
 $("claimBtn").onclick=()=>claimDailyReward();
-$("xmasBtn").onclick=()=>{ if(theme.id!=="christmas") setTheme("christmas");
-  toast("🎄 Christmas board on! Gift pieces 🎁 give +"+ECON.xmasGiftGems+" 💎 on a line clear"); sfx.win(); buzz("mid"); };
+$("xmasBtn").onclick=()=>{ if(NEWYEAR){if(theme.id!=="newyear")setTheme("newyear");toast("🎆 New Year board on! 3X video gems + half-price shop until 5 Jan");}else{if(theme.id!=="christmas")setTheme("christmas");toast("🎄 Christmas board on! Gift pieces 🎁 give +"+ECON.xmasGiftGems+" 💎 on a line clear");} sfx.win(); buzz("mid"); };
+const _nyp=$("nyPrizeBtn"); if(_nyp) _nyp.onclick=()=>{if(!NEWYEAR||store.get("nyPrize2027",false))return;store.set("nyPrize2027",true);addGems(50);sfx.win();buzz("big");_nyp.style.display="none";toast("🎁 New Year prize +50 💎! Happy 2027!");refreshMenu();};
 function start(mode,n){ audio(); newGame(mode,n); show(null); }
 async function goMenu(){ await Ads.maybeInterstitial(); refreshMenu(); show("menu"); }
 
@@ -1356,7 +1364,7 @@ $("freeGemsBtn").onclick=async()=>{
   if(adGemsLeft()<=0) return;
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); refreshMenu(); showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,`You can get free gems ${adGemsLeft()} more times today.`,"menu"); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); refreshMenu(); showReward(`+${reward} gems!${NEWYEAR?" 🎆 New Year 3X":XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,`You can get free gems ${adGemsLeft()} more times today.`,"menu"); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.","menu","📺");
 };
 let settingsFrom="menu";
@@ -1815,8 +1823,8 @@ const PW_NAME={undo:"Undo",hint:"Hint",hammer:"Hammer",shuffle:"Shuffle",extra:"
 const PW_ICON={undo:"↶",hint:"💡",hammer:"🔨",shuffle:"🔀",extra:"➕"};
 let pwOwned=Object.assign({undo:1,hint:1,hammer:1,shuffle:1,extra:1}, store.get("pw",{}));   // new players get one of each free
 function savePw(){ store.set("pw",pwOwned); }
-function canAfford(k){ return pwOwned[k]>0 || gems>=PW_COST[k]; }
-function pay(k){ if(pwOwned[k]>0){ pwOwned[k]--; savePw(); return true; } if(gems>=PW_COST[k]){ addGems(-PW_COST[k]); return true; } return false; }
+function canAfford(k){ return pwOwned[k]>0 || gems>=salePrice(PW_COST[k]); }
+function pay(k){ if(pwOwned[k]>0){ pwOwned[k]--; savePw(); return true; } if(gems>=salePrice(PW_COST[k])){ addGems(-salePrice(PW_COST[k])); return true; } return false; }
 function powerUsable(k){
   if(!G||G.over||G.mode==="mp") return false;
   if(k==="undo") return !!G.prev;
@@ -1830,7 +1838,7 @@ function paintPwButtons(root){
   root.querySelectorAll(".pw").forEach(b=>{
     const k=b.dataset.pw, n=pwOwned[k]|0;
     b.querySelector(".cnt").textContent=n>0?"×"+n:""; b.querySelector(".cnt").style.display=n>0?"block":"none";
-    b.querySelector(".cost").innerHTML=n>0?"free":gems>=PW_COST[k]?'<i class="gem"></i>'+PW_COST[k]:"▶ ad";
+    b.querySelector(".cost").innerHTML=n>0?"free":gems>=salePrice(PW_COST[k])?'<i class="gem"></i>'+salePrice(PW_COST[k])+(NEWYEAR?' <s>'+PW_COST[k]+'</s>':''):"▶ ad";
     b.classList.toggle("on",k==="hammer"&&!!(G&&G.hammer));
     b.disabled=!powerUsable(k);
   });
@@ -1935,8 +1943,8 @@ function renderShop(){
   const ps=$("pwShop"); ps.innerHTML="";
   for(const k of ["undo","hint","hammer","shuffle","extra"]){
     const b=document.createElement("button"); b.className="pw"; b.dataset.buy=k;
-    b.innerHTML=`<span class="ico">${PW_ICON[k]}</span>${k==="extra"?"Block":PW_NAME[k]}<span class="cost">+1 for <i class="gem"></i>${PW_COST[k]}</span><span class="cnt" style="display:${pwOwned[k]>0?"block":"none"}">×${pwOwned[k]|0}</span>`;
-    b.disabled=gems<PW_COST[k]; ps.appendChild(b);
+    b.innerHTML=`<span class="ico">${PW_ICON[k]}</span>${k==="extra"?"Block":PW_NAME[k]}<span class="cost">+1 for <i class="gem"></i>${salePrice(PW_COST[k])}${NEWYEAR?` <s>${PW_COST[k]}</s> -50%`:""}</span><span class="cnt" style="display:${pwOwned[k]>0?"block":"none"}">×${pwOwned[k]|0}</span>`;
+    b.disabled=gems<salePrice(PW_COST[k]); ps.appendChild(b);
   }
   const list=$("themeList"); list.innerHTML="";
   const owned=ownedThemes();
@@ -1949,7 +1957,7 @@ function renderShop(){
     const btn=document.createElement("button"); btn.className="btn"; btn.dataset.theme=th.id;
     if(theme.id===th.id){ btn.textContent="In use ✓"; btn.className="btn owned"; btn.disabled=true; }
     else if(owned.includes(th.id)){ btn.textContent="Use"; btn.className="btn teal"; }
-    else { btn.innerHTML=`<i class="gem"></i> ${th.price}`; btn.disabled=gems<th.price; }
+    else { btn.innerHTML=`<i class="gem"></i> ${salePrice(th.price)}${NEWYEAR&&th.price?` <s>${th.price}</s> -50%`:""}`; btn.disabled=gems<salePrice(th.price); }
     row.appendChild(btn); list.appendChild(row);
   }
   updateGems(); refreshAdButtons();
@@ -1957,15 +1965,15 @@ function renderShop(){
 function openShop(from){ shopFrom=from||"menu"; renderShop(); show("shop"); }
 $("pwShop").addEventListener("click",e=>{
   const b=e.target.closest("[data-buy]"); if(!b||b.disabled) return;
-  const k=b.dataset.buy; if(gems<PW_COST[k]) return;
-  addGems(-PW_COST[k]); pwOwned[k]=(pwOwned[k]|0)+1; savePw(); sfx.gem(); buzz("light"); renderShop();
+  const k=b.dataset.buy; if(gems<salePrice(PW_COST[k])) return;
+  addGems(-salePrice(PW_COST[k])); pwOwned[k]=(pwOwned[k]|0)+1; savePw(); sfx.gem(); buzz("light"); renderShop();
 });
 $("themeList").addEventListener("click",e=>{
   const b=e.target.closest("[data-theme]"); if(!b||b.disabled) return;
   const th=themeById(b.dataset.theme), owned=ownedThemes();
   if(!owned.includes(th.id)){
-    if(gems<th.price) return;
-    addGems(-th.price); owned.push(th.id); store.set("themes",owned); sfx.win(); buzz("big");
+    if(gems<salePrice(th.price)) return;
+    addGems(-salePrice(th.price)); owned.push(th.id); store.set("themes",owned); sfx.win(); buzz("big");
   } else { sfx.pick(); }
   setTheme(th.id); renderShop();
 });
@@ -1974,7 +1982,7 @@ $("shopGemsBtn").onclick=async()=>{
   if(adGemsLeft()<=0) return;
   show(null);
   const r=await watchRewarded();
-  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); showReward(`+${reward} gems!${XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Spend them in the shop.",()=>openShop(shopFrom)); }
+  if(r.ok){ const reward=videoGemReward(); noteAdGems(); addGems(reward); sfx.gem(); showReward(`+${reward} gems!${NEWYEAR?" 🎆 New Year 3X":XMAS_DOUBLE?" 🎄 Christmas 2X":""}`,"Spend them in the shop.",()=>openShop(shopFrom)); }
   else showReward("No ad right now", r.noAd?"Please try again in a moment.":"Watch the whole ad to get gems.",()=>openShop(shopFrom),"📺");
 };
 
@@ -2133,7 +2141,7 @@ $("updLater").onclick=()=>{ UPD.later=Date.now(); show(UPD.from||"menu"); };
 /* ---------- Christmas snowfall ---------- */
 const snowflakes=[];
 function drawSnow(t){
-  if(!(XMAS || theme.id==="christmas") || reduceMotion || !W) return;
+  if(!(NEWYEAR||XMAS||theme.id==="christmas"||theme.id==="newyear") || reduceMotion || !W) return;
   while(snowflakes.length<70) snowflakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.6,
     v:.35+Math.random()*.9,ph:Math.random()*6.28,sw:.4+Math.random()*1.1});
   ctx.save(); ctx.fillStyle="rgba(255,255,255,.9)";
