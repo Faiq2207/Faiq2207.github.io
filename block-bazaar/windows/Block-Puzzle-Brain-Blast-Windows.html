@@ -216,6 +216,21 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
 #classicBtn{font-size:26px;padding:16px}
 #xmas2xBanner{margin-top:10px}
 #nyPrizeBtn{margin-top:8px}
+/* player identity v23: guest vs Google, always visible, no overlap */
+#profileCard{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.16);text-align:left;min-width:0}
+#profileAvatar{flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3fd3e4,#13a5b8);color:#062b33;font-size:20px;font-weight:900;overflow:hidden}
+#profileAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+.profileText{flex:1 1 auto;min-width:0}
+#profileName{font-size:17px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profileSub{font-size:13px;font-weight:700;color:var(--muted);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profileCard.google{border-color:rgba(61,220,151,.55)}
+#googleBtn[disabled]{opacity:.65}
+#gisWrap{display:none;margin-top:9px;justify-content:center}
+#cloudStatus{margin-top:7px;min-height:18px;line-height:1.3;overflow-wrap:anywhere}
+#cloudStatus.err{color:#ff9cbf;font-weight:800}
+#msgToast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,16px);max-width:min(92vw,430px);background:#101b4d;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:11px 18px;font-size:16px;font-weight:900;line-height:1.25;text-align:center;box-shadow:0 10px 30px #0009;opacity:0;pointer-events:none;z-index:50;transition:opacity .2s,transform .2s;overflow-wrap:anywhere}
+#msgToast.show{opacity:1;transform:translate(-50%,0)}
+#msgToast.err{border-color:#ff7aa8}
 </style>
 </head>
 <body>
@@ -239,6 +254,7 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
   <div id="stage">
     <canvas id="cv" aria-label="Game board. Drag pieces from the tray onto the board."></canvas>
     <div id="toast"></div>
+    <div id="msgToast" role="status" aria-live="polite"></div>
 
     <div class="overlay show" id="menu">
       <div class="card">
@@ -270,8 +286,13 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
         <button class="btn alt" id="inviteBtn">🎁 Invite friends · both get 25 gems <span class="tag" id="inviteTag" style="display:none"></span></button>
         <div id="inviteBanner" style="display:none"></div>
         <button class="btn alt" id="bestShareBtn" style="display:none">🏆 Share best score</button>
+        <div id="profileCard" role="status" aria-label="Player profile">
+          <div id="profileAvatar" aria-hidden="true">👤</div>
+          <div class="profileText"><div id="profileName">Guest</div><div id="profileSub">Guest mode · progress on this device</div></div>
+        </div>
         <button class="btn alt" id="googleBtn">🔐 Sign in with Google · save progress</button>
-        <div id="cloudStatus" class="small" role="status"></div>
+        <div id="gisWrap"></div>
+        <div id="cloudStatus" class="small" role="status" aria-live="polite"></div>
         <div id="dlRow"><a id="dlAndroid" href="https://play.google.com/store/apps/details?id=com.blockbazaar.puzzle" target="_blank" rel="noopener">🤖 Android<br><small>Google Play</small></a><a id="dlWindows" href="windows/Block-Puzzle-Brain-Blast-Windows.html" download>🪟 Windows<br><small>Download free</small></a></div>
         <div id="dlNote">Free · works offline · auto-update check on every start</div>
         <button class="btn alt" id="freeGemsBtn" style="display:none"><span id="freeGemsPrefix">▶ Free</span><i class="gem"></i><span id="freeGemsLbl">+5</span></button>
@@ -493,7 +514,7 @@ const SIZES=[8,10,12,16];
 /* ---------- Storage (safe) ---------- */
 const store = {
   get(k,d){ try{ const v=localStorage.getItem("bb_"+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
-  set(k,v){ try{ localStorage.setItem("bb_"+k,JSON.stringify(v)); }catch(e){} if(window.__cloudQueue&&k!=="googleAuth"&&k!=="cloudUpdatedAt") window.__cloudQueue(); },
+  set(k,v){ try{ localStorage.setItem("bb_"+k,JSON.stringify(v)); }catch(e){} if(window.__cloudQueue&&k!=="googleAuth"&&k!=="cloudUpdatedAt"&&k!=="guestName") window.__cloudQueue(); },
   del(k){ try{ localStorage.removeItem("bb_"+k);}catch(e){} }
 };
 const $=id=>document.getElementById(id);
@@ -2128,12 +2149,56 @@ function drawTutHand(t){
    Web/Windows(Electron loads the web origin): Google Identity Services -> Firebase Auth REST -> RTDB users/<uid>/save.
    Android: uses native FirebaseAuthentication plugin when present in the app build (WebView GIS is blocked by Google). */
 const Cloud={
-  user:null, cfg:null, timer:null, busy:false,
-  status(t){ const e=$("cloudStatus"); if(e)e.textContent=t||""; const b=$("googleBtn");
-    if(b) b.textContent=this.user?("☁️ "+(this.user.name||this.user.email||"Signed in")+" · progress saved (tap to sign out)"):"🔐 Sign in with Google · save progress"; },
+  user:null, cfg:null, timer:null, busy:false, signingIn:false, msgTimer:null,
+  guestName(){
+    let n=store.get("guestName","");
+    if(!n||typeof n!=="string"){
+      const adj=["Brave","Happy","Swift","Clever","Lucky","Bold","Calm","Super","Magic","Turbo"];
+      const noun=["Tiger","Falcon","Panda","Lion","Eagle","Wolf","Star","Hero","Knight","Fox"];
+      n=adj[Math.floor(Math.random()*adj.length)]+" "+noun[Math.floor(Math.random()*noun.length)]+" "+Math.floor(1000+Math.random()*9000);
+      store.set("guestName",n);
+    }
+    return n;
+  },
+  displayName(){ return this.user?(this.user.name||this.user.email||"Google player"):this.guestName(); },
+  showMsg(t,err=false,ms=4200){
+    const e=$("msgToast"); if(!e) return;
+    e.textContent=t; e.classList.toggle("err",!!err); e.classList.add("show");
+    clearTimeout(this.msgTimer); this.msgTimer=setTimeout(()=>e.classList.remove("show"),ms);
+  },
+  render(){
+    const card=$("profileCard"), av=$("profileAvatar"), nm=$("profileName"), sub=$("profileSub"), b=$("googleBtn");
+    const guest=this.guestName();
+    if(card) card.classList.toggle("google",!!this.user);
+    if(nm) nm.textContent=this.user?this.displayName():guest;
+    if(sub) sub.textContent=this.signingIn?"Signing in with Google…":
+      this.user?("✅ Signed in with Google"+(this.user.email?" · "+this.user.email:"")):
+      ("👤 Guest mode · playing as "+guest);
+    if(av){
+      if(this.user&&this.user.photo){ av.innerHTML=""; const img=document.createElement("img"); img.src=this.user.photo; img.alt=""; img.onerror=()=>{av.textContent=(this.displayName()[0]||"G").toUpperCase();}; av.appendChild(img); }
+      else av.textContent=this.user?(this.displayName()[0]||"G").toUpperCase():"👤";
+    }
+    if(b){
+      b.disabled=!!this.signingIn;
+      b.textContent=this.signingIn?"⏳ Opening Google sign-in…":
+        this.user?("🚪 Sign out · "+this.displayName()):
+        "🔐 Sign in with Google · save progress";
+    }
+  },
+  status(t,err=false){ const e=$("cloudStatus"); if(e){ e.textContent=t||""; e.classList.toggle("err",!!err); } this.render(); },
+  fail(detail){
+    const msg=String(detail||"unknown error").replace(/\s+/g," ").slice(0,180);
+    this.status("⚠️ Google sign-in failed: "+msg,true);
+    this.showMsg("Google sign-in failed — see message above",true,5200);
+  },
+  errorText(e){
+    if(!e) return "unknown error";
+    const code=e.code||e.errorCode||"", msg=e.message||e.errorMessage||String(e);
+    return (code&&!String(msg).includes(String(code))?code+": ":"")+msg;
+  },
   snapshot(){ const d={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
-    if(k&&k.startsWith("bb_")&&k!=="bb_googleAuth"){ try{d[k.slice(3)]=JSON.parse(localStorage.getItem(k));}catch(e){} } } return d; },
-  restore(d){ Object.keys(d||{}).forEach(k=>{ try{localStorage.setItem("bb_"+k,JSON.stringify(d[k]));}catch(e){} }); },
+    if(k&&k.startsWith("bb_")&&k!=="bb_googleAuth"&&k!=="bb_guestName"){ try{d[k.slice(3)]=JSON.parse(localStorage.getItem(k));}catch(e){} } } return d; },
+  restore(d){ Object.keys(d||{}).forEach(k=>{ if(k==="googleAuth"||k==="guestName") return; try{localStorage.setItem("bb_"+k,JSON.stringify(d[k]));}catch(e){} }); },
   async config(){ if(this.cfg) return this.cfg;
     try{ const r=await fetch(VERSION_URL+"?t="+Date.now(),{cache:"no-store"}); if(r.ok) this.cfg=await r.json(); }catch(e){}
     const c=this.cfg||{}, f=c.firebase||{};
@@ -2145,41 +2210,84 @@ const Cloud={
     try{ const r=await fetch("https://securetoken.googleapis.com/v1/token?key="+cfg.firebaseApiKey,{method:"POST",
       headers:{"Content-Type":"application/x-www-form-urlencoded"},
       body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.refreshToken)});
-      if(!r.ok) return false; const j=await r.json();
+      if(!r.ok){ if(r.status===400){ store.del("googleAuth"); this.user=null; this.status("Google session expired — tap Sign in with Google again",true); } return false; } const j=await r.json();
       a.idToken=j.id_token; a.refreshToken=j.refresh_token||a.refreshToken; store.set("googleAuth",a);
-      this.user=a; this.status("☁️ Cloud save on"); return true; }catch(e){ return false; } },
-  async signIn(){
-    if(this.user){ if(confirm("Sign out of Google? Progress stays on this device.")){ store.del("googleAuth"); this.user=null; this.status("Signed out"); } return; }
-    const cfg=await this.config();
-    // Android native plugin path
+      this.user=a; this.status("☁️ Signed in with Google · cloud save on"); return true; }catch(e){ return false; } },
+  async signOut(){
     const FA=Native.on&&Native.plugin("FirebaseAuthentication");
-    if(FA){ try{ const res=await FA.signInWithGoogle(); const u=res&&res.user;
-      if(u){ this.user={uid:u.uid,email:u.email,name:u.displayName,idToken:res.credential&&res.credential.idToken};
-        store.set("googleAuth",this.user); await this.sync(true); } return; }catch(e){ toast("Google sign-in cancelled"); return; } }
-    if(Native.on){ toast("Google sign-in comes in the next app update"); return; }
-    if(location.protocol==="file:"){ window.open("https://faiq2207.github.io/block-bazaar/","_blank");
-      toast("Sign in on the web version — same Google account"); return; }
-    if(!cfg.googleClientId||!cfg.firebaseApiKey){ toast("Google sign-in setup pending — try again soon"); this.status("Google sign-in setup pending"); return; }
-    const load=()=>new Promise((ok,no)=>{ if(window.google&&google.accounts) return ok();
-      const sc=document.createElement("script"); sc.src="https://accounts.google.com/gsi/client"; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); });
-    try{ await load();
+    this.signingIn=true; this.status("Signing out…");
+    try{ if(FA&&FA.signOut) await FA.signOut(); }catch(e){}
+    store.del("googleAuth"); this.user=null; this.signingIn=false;
+    this.status("👤 Guest mode · playing as "+this.guestName());
+    this.showMsg("Signed out — Guest mode as "+this.guestName());
+  },
+  async signIn(){
+    if(this.signingIn) return;
+    if(this.user){ if(confirm("Sign out of Google ("+this.displayName()+")? You will continue as Guest "+this.guestName()+". Progress stays on this device.")) await this.signOut(); return; }
+    this.signingIn=true; this.status("⏳ Opening Google sign-in…");
+    const done=()=>{ this.signingIn=false; this.render(); };
+    try{
+      const cfg=await this.config();
+      // Android native plugin path
+      const FA=Native.on&&Native.plugin("FirebaseAuthentication");
+      if(FA){
+        const res=await FA.signInWithGoogle();
+        const u=res&&res.user;
+        if(!u) throw new Error("Google returned no account. Please tap Sign in and choose an account.");
+        this.user={uid:u.uid,email:u.email||"",name:u.displayName||u.email||"Google player",photo:u.photoUrl||"",
+          idToken:(res.credential&&res.credential.idToken)||""};
+        if(!this.user.idToken&&FA.getIdToken){ try{ const t=await FA.getIdToken(); this.user.idToken=(t&&(t.token||t.idToken))||""; }catch(e){} }
+        store.set("googleAuth",this.user); done();
+        this.status("✅ Signed in with Google as "+this.displayName()+" · saving progress ☁️");
+        this.showMsg("✅ Signed in as "+this.displayName());
+        await this.sync(true); return;
+      }
+      if(Native.on) throw new Error("Google sign-in plugin is missing in this app build. Please update the app.");
+      if(location.protocol==="file:"){ window.open("https://faiq2207.github.io/block-bazaar/","_blank");
+        done(); this.status("Sign in on the web version — same Google account, progress will sync");
+        this.showMsg("Opening web version for Google sign-in"); return; }
+      if(!cfg.googleClientId||!cfg.firebaseApiKey) throw new Error("Google sign-in setup pending — try again soon.");
+      const load=()=>new Promise((ok,no)=>{ if(window.google&&google.accounts) return ok();
+        const sc=document.createElement("script"); sc.src="https://accounts.google.com/gsi/client"; sc.onload=ok; sc.onerror=()=>no(new Error("Could not load Google sign-in. Check internet and tap again.")); document.head.appendChild(sc); });
+      await load();
+      let settled=false;
+      const finish=(fn)=>{ if(settled) return; settled=true; done(); const w=$("gisWrap"); if(w){w.style.display="none"; w.innerHTML="";} const b=$("googleBtn"); if(b)b.style.display=""; fn&&fn(); };
       google.accounts.id.initialize({client_id:cfg.googleClientId,ux_mode:"popup",auto_select:false,callback:async resp=>{
-        try{ const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key="+cfg.firebaseApiKey,
-          {method:"POST",headers:{"Content-Type":"application/json"},
-           body:JSON.stringify({postBody:"id_token="+encodeURIComponent(resp.credential)+"&providerId=google.com",
-             requestUri:location.origin,returnIdpCredential:true,returnSecureToken:true})});
+        try{
+          if(!resp||!resp.credential) throw new Error("Google returned no account. Please tap Sign in and choose an account.");
+          this.status("⏳ Signing you in…");
+          const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key="+cfg.firebaseApiKey,
+            {method:"POST",headers:{"Content-Type":"application/json"},
+             body:JSON.stringify({postBody:"id_token="+encodeURIComponent(resp.credential)+"&providerId=google.com",
+               requestUri:location.origin,returnIdpCredential:true,returnSecureToken:true})});
           const j=await r.json(); if(!r.ok){ const m=(j.error&&j.error.message)||"auth";
-            this.status(m.includes("OPERATION_NOT_ALLOWED")?"Google sign-in not enabled yet":m.includes("INVALID_IDP")?"Google sign-in expired — tap again":"Google sign-in failed — tap to retry");
-            throw new Error(m); }
-          this.user={uid:j.localId,email:j.email,name:j.displayName,idToken:j.idToken,refreshToken:j.refreshToken};
-          store.set("googleAuth",this.user); toast("Signed in — saving progress ☁️"); await this.sync(true);
-        }catch(e){ toast("Google sign-in failed"); }
+            throw new Error(m.includes("OPERATION_NOT_ALLOWED")?"Google sign-in not enabled yet":m.includes("INVALID_IDP")?"Google sign-in expired — tap again":m); }
+          this.user={uid:j.localId,email:j.email||"",name:j.displayName||j.email||"Google player",photo:j.photoUrl||"",idToken:j.idToken,refreshToken:j.refreshToken};
+          store.set("googleAuth",this.user);
+          finish(()=>{ this.status("✅ Signed in with Google as "+this.displayName()+" · saving progress ☁️");
+            this.showMsg("✅ Signed in as "+this.displayName()); });
+          await this.sync(true);
+        }catch(e){ finish(()=>this.fail(this.errorText(e))); }
       }});
-      // One Tap can be suppressed (cookies/FedCM) — fall back to a rendered Google button.
-      google.accounts.id.prompt(n=>{ if(n.isNotDisplayed&&n.isNotDisplayed()||n.isSkippedMoment&&n.isSkippedMoment()){
-        const b=$("googleBtn"); if(b){ const d=document.createElement("div"); d.id="gisBtn"; b.replaceWith(d);
-          google.accounts.id.renderButton(d,{theme:"outline",size:"large",text:"signin_with",width:280}); } } });
-    }catch(e){ toast("Google sign-in unavailable"); }
+      google.accounts.id.prompt(n=>{
+        if(settled) return;
+        if(n.isDisplayed&&n.isDisplayed()){ this.status("Choose your Google account to sign in"); return; }
+        if(n.isDismissedMoment&&n.isDismissedMoment()){
+          const reason=n.getDismissedReason?n.getDismissedReason():"";
+          if(reason!=="credential_returned") finish(()=>{ this.status("Google sign-in closed — tap Sign in with Google to try again",true);
+            this.showMsg("Google sign-in closed — you are still Guest "+this.guestName(),true); });
+          return;
+        }
+        if((n.isNotDisplayed&&n.isNotDisplayed())||(n.isSkippedMoment&&n.isSkippedMoment())){
+          // One Tap suppressed — show a real Google button instead of failing silently.
+          const w=$("gisWrap"), b=$("googleBtn");
+          if(w){ done(); this.signingIn=false; if(b)b.style.display="none"; w.innerHTML=""; w.style.display="flex";
+            google.accounts.id.renderButton(w,{theme:"outline",size:"large",text:"signin_with",width:280});
+            this.status("Tap the Google button below and choose your account"); }
+          else finish(()=>this.fail("Google sign-in window could not open. Tap Sign in to try again."));
+        }
+      });
+    }catch(e){ done(); this.fail(this.errorText(e)); }
   },
   async sync(force){
     if(!this.user||!this.user.idToken||this.busy) return; this.busy=true;
@@ -2192,13 +2300,13 @@ const Cloud={
       const localAt=store.get("cloudUpdatedAt",0);
       if(cloud&&cloud.data&&(cloud.updatedAt||0)>localAt){
         this.restore(cloud.data); store.set("cloudUpdatedAt",cloud.updatedAt);
-        this.status("☁️ Progress restored from Google"); toast("Progress restored ☁️");
+        this.status("☁️ Progress restored for "+this.displayName()); this.showMsg("☁️ Progress restored");
         setTimeout(()=>location.reload(),900); return;
       }
       const now=Date.now();
       const w=await fetch(base,{method:"PUT",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({updatedAt:now,platform:PLATFORM,data:this.snapshot()})});
-      if(w.ok){ store.set("cloudUpdatedAt",now); this.status("☁️ Progress saved to Google"); }
+      if(w.ok){ store.set("cloudUpdatedAt",now); this.status("☁️ Signed in with Google · progress saved"); }
       else this.status(w.status===401||w.status===403?"Cloud save permission pending — progress safe on device":"Cloud save will retry");
     }catch(e){ this.status("Cloud save will retry when online"); }
     finally{ this.busy=false; }
@@ -2206,13 +2314,46 @@ const Cloud={
   queue(){ if(!this.user) return; clearTimeout(this.timer); this.timer=setTimeout(()=>this.sync(false),4000); },
   async init(){ window.__cloudQueue=()=>this.queue();
     const b=$("googleBtn"); if(b) b.onclick=()=>this.signIn();
+    this.render(); // Guest name visible immediately, before any async check
     const a=store.get("googleAuth",null);
-    if(a&&a.uid){ this.user=a; this.status("☁️ Cloud save on"); if(await this.refresh()) this.sync(false); }
+    if(a&&a.uid){ this.user=a; this.status("☁️ Signed in with Google as "+this.displayName()); }
+    // Android: ask native Firebase who is really signed in and restore that session.
+    const FA=Native.on&&Native.plugin("FirebaseAuthentication");
+    if(FA){
+      try{
+        if(FA.addListener) FA.addListener("authStateChange",ev=>{
+          const u=ev&&ev.user;
+          if(u&&u.uid){ if(!this.user||this.user.uid!==u.uid){
+            this.user=Object.assign({},this.user||{},{uid:u.uid,email:u.email||"",name:u.displayName||u.email||"Google player",photo:u.photoUrl||""});
+            store.set("googleAuth",this.user); this.status("✅ Signed in with Google as "+this.displayName()); } }
+          else if(this.user&&!this.signingIn){ store.del("googleAuth"); this.user=null;
+            this.status("👤 Guest mode · playing as "+this.guestName()); }
+        });
+      }catch(e){}
+      try{
+        const cur=FA.getCurrentUser?await FA.getCurrentUser():null;
+        const u=cur&&cur.user;
+        if(u&&u.uid){
+          this.user=Object.assign({},this.user||{},{uid:u.uid,email:u.email||"",name:u.displayName||u.email||"Google player",photo:u.photoUrl||""});
+          if(FA.getIdToken){ try{ const t=await FA.getIdToken(); const tok=t&&(t.token||t.idToken); if(tok) this.user.idToken=tok; }catch(e){} }
+          store.set("googleAuth",this.user);
+          this.status("✅ Signed in with Google as "+this.displayName()+" · cloud save on");
+          this.sync(false); return;
+        }
+        if(this.user){ // native says nobody is signed in — do not pretend otherwise
+          store.del("googleAuth"); this.user=null;
+          this.status("👤 Guest mode · playing as "+this.guestName()+" · tap Sign in with Google to save progress");
+          return;
+        }
+      }catch(e){ /* keep stored display; sign-in errors are surfaced on tap */ }
+    }
+    if(this.user){ if(await this.refresh()) this.sync(false); else this.render(); }
+    else this.status("👤 Guest mode · playing as "+this.guestName());
   }
 };
 
 /* ---------- App version + auto-update check (all platforms) ---------- */
-const APPV={name:"1.2.21",code:21};
+const APPV={name:"1.2.23",code:23};
 const PLATFORM=Native.on?"android":((window.__BB_WINDOWS__||/Electron/.test(navigator.userAgent)||location.protocol==="file:")?"windows":"web");
 const VERSION_URL="https://faiq2207.github.io/block-bazaar/version.json";
 const WINDOWS_URL="https://faiq2207.github.io/block-bazaar/windows/Block-Puzzle-Brain-Blast-Windows.html";
@@ -2226,7 +2367,7 @@ async function checkUpdate(force){
     if(r.ok){
       const v=await r.json(); UPD.remote=v;
       const remoteCode=+(v[PLATFORM+"Code"]||v.code||0);
-      const localCode=PLATFORM==="android"?(APPV.code||0):21;
+      const localCode=APPV.code||0;
       if(remoteCode>localCode){
         UPD.pending={manifest:v,remoteCode};
         const t=$("updText");
@@ -2273,7 +2414,7 @@ $("updLater").onclick=()=>{ UPD.later=Date.now(); show(UPD.from||"menu"); };
     try{ const i=await A.getInfo(); APPV.name=i.version||APPV.name; APPV.code=+i.build||0; }catch(e){}
     try{ A.addListener("appStateChange",s=>{ if(s&&s.isActive) setTimeout(()=>checkUpdate(false),1500); }); }catch(e){}
   }
-  $("verLine").textContent=(PLATFORM==="web"?"Web":PLATFORM==="windows"?"Windows":"Version")+" "+APPV.name+" ("+(PLATFORM==="android"?APPV.code:21)+") · auto-update on";
+  $("verLine").textContent=(PLATFORM==="web"?"Web":PLATFORM==="windows"?"Windows":"Version")+" "+APPV.name+" ("+APPV.code+") · auto-update on";
   Cloud.init();
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ checkUpdate(false); Cloud.sync(false); } });
   setInterval(()=>checkUpdate(false),30*60000);
