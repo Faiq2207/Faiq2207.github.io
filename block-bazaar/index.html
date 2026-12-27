@@ -249,6 +249,8 @@ body.xmas .card{background:linear-gradient(180deg,#14532d,#0b3524 72%);border-co
         <div id="dailySide" style="position:absolute;right:10px;top:120px;background:#ff4757;color:#fff;border-radius:999px;padding:8px 10px;font-weight:700;box-shadow:0 4px 14px #0006">🎁 Daily gift</div>
         <button class="btn alt" id="claimBtn">Claim daily reward</button>
         <button class="btn teal" id="mpBtn">⚔️ Play with a friend</button>
+        <div id="inviteBanner" role="button" style="background:linear-gradient(90deg,#ff2fd6,#7a5cff);color:#fff;border-radius:14px;padding:10px;font-weight:900;cursor:pointer">🎁 Invite a friend — you BOTH get 25 gems!</div>
+        <button class="btn alt" id="bestShareBtn">🏆 Share my 2027 best score</button>
         <button class="btn rose" id="inviteBtn">🎁 Invite friends · both get <i class="gem"></i> 25 <span class="tag" id="inviteTag" style="display:none"></span></button>
         <div class="btnrow">
           <button class="btn alt" id="shopBtn">🛍️ Shop</button>
@@ -584,7 +586,11 @@ function claimDailyReward(){
   const reward=dailyClaimReward(count);
   addGems(reward); sfx.gem(); buzz("mid");
   toast(NEWYEAR ? "🎆 +"+reward+" 💎 New Year gift!" : XMAS_DOUBLE ? "🎅 +"+reward+" 💎 Santa gift · Christmas 2X!" : XMAS ? "🎅 +"+reward+" 💎 Santa gift!" : "+"+reward+" 💎 daily reward!");
-  renderCalendar(); updateMeta(); refreshMenu();
+  renderCalendar(); updateMeta();
+  const _played=(profile.games||0)>0||SIZES.some(n=>getBest(n)>0);
+  const _ds=$("dailySide"); if(_ds) _ds.style.display=_played?"block":"none";
+  const _ib=$("inviteBanner"); if(_ib) _ib.style.display=_played?"block":"none";
+  const _bb=$("bestShareBtn"); if(_bb) _bb.textContent="🏆 Share my 2027 best: "+Math.max(...SIZES.map(n=>getBest(n))); refreshMenu();
 }
 function updateMeta(){
   if(!$("levelVal")) return;
@@ -711,7 +717,7 @@ const THEMES = [
    rim:["#ffd86b","#2b3a8f","#9fb4ff"],panel:["#0a1033","#060a22"],cells:["#121b4c","#0e1640"],
    colors:[["#3d5afe","#9fa8ff","#1a2fb0"],["#ffc93c","#fff2b3","#b28b00"],["#26c6da","#a6f1fa","#00838f"],["#ab47bc","#e1a6ec","#6a1b7a"],
            ["#ec407a","#f8a9c4","#a3154a"],["#66bb6a","#bfe8c1","#2e7d32"],["#e8ecff","#ffffff","#8f98c2"]]},
-  {id:"christmas",name:"🎄 Christmas",desc:"Santa gift blocks, snow & lights · free seasonal",price:0,motif:"gift",
+  {id:"christmas",name:"Winter Lights",desc:"Snow & lights · free seasonal keepsake",price:0,motif:"gift",
    rim:["#d62839","#f5c542","#1e7a46"],panel:["#0e3d2c","#07231a"],cells:["#124733","#0d3a2a"],
    colors:[["#d62839","#ff8fa3","#8f1220"],["#1e7a46","#6fe3a5","#0d4d2a"],["#f5c542","#ffe9a8","#a87b00"],
            ["#f4f7f5","#ffffff","#9fb3a8"],["#0e7c86","#7fe7dc","#074a52"],["#e56399","#ffb3d1","#9d2c5c"],
@@ -787,7 +793,7 @@ function randomPiece(r=rng, fair=true){
   // Fairness: on a crowded board, lean toward smaller pieces.
   if(fair && fillRatio()>0.5 && pool[idx].length>=5 && r()<0.6) idx = Math.floor(r()*SMALL_COUNT);
   const piece = { sh:pool[idx], c:Math.floor(r()*COLORS.length) };
-  if(XMAS && G && G.mode!=="mp" && !G.tut && r()<ECON.xmasGiftChance) piece.gift=true; // 🎁 Santa gift piece
+  if(XMAS && !NEWYEAR && G && G.mode!=="mp" && !G.tut && r()<ECON.xmasGiftChance) piece.gift=true; // 🎁 Santa gift piece
   return piece;
 }
 /* Each tray of pieces comes from its own seed: the match seed online, the date in the daily challenge
@@ -1337,7 +1343,7 @@ function start(mode,n){ audio(); newGame(mode,n); show(null); }
 async function goMenu(){ await Ads.maybeInterstitial(); refreshMenu(); show("menu"); }
 
 $("sizeSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; menuSize=+b.dataset.n; store.set("size",menuSize); refreshMenu(); if(!G||G.over){ G=Object.assign({},G,{n:menuSize,board:emptyBoard(menuSize),tray:[null,null,null]}); resize(); } });
-$("classicBtn").onclick=()=>{ if(!store.get("tut",false)){ startTutorial(); return; } const ls=store.get("save",null); if(!ls||ls.mode!=="daily") store.del("save"); start("classic",menuSize); }; // daily save kept
+$("classicBtn").onclick=()=>{ if(!store.get("tut",false)){ store.set("tut",true); setTimeout(()=>toast("Drag blocks · fill a row to clear it!"),400); } const ls=store.get("save",null); if(!ls||ls.mode!=="daily") store.del("save"); start("classic",menuSize); }; // daily save kept
 $("tutAgainBtn").onclick=()=>startTutorial();
 $("shopBtn").onclick=()=>openShop("menu");
 $("missionsBtn").onclick=()=>openMissions();
@@ -1766,6 +1772,8 @@ function refShareMessage(){
 function refShareText(){
   return refShareMessage()+"\n"+refPlayUrl();
 }
+$("inviteBanner").onclick=()=>$("inviteBtn").click();
+$("bestShareBtn").onclick=async()=>{const best=Math.max(...SIZES.map(n=>getBest(n)));const text="🏆 My 2027 best score in Block Puzzle: Brain Blast is "+best+"! 🧩 Can you beat me?";try{if(navigator.share){await navigator.share({title:"Block Puzzle: Brain Blast",text,url:PLAY_URL});return;}}catch(e){if(e&&e.name==="AbortError")return;}try{await navigator.clipboard.writeText(text+" "+PLAY_URL);toast("Copied!");}catch(e){toast(text);}};
 $("inviteBtn").onclick=()=>{ renderInvite(); refStatus(""); show("invite"); refLastCheck=0; checkRefRewards(true); };
 $("inviteBackBtn").onclick=()=>{ refreshMenu(); show("menu"); };
 $("refShareBtn").onclick=async()=>{
