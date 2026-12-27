@@ -1,0 +1,14 @@
+{
+  "version": "1.2.21",
+  "code": 21,
+  "webVersion": "1.2.21", "webCode": 21,
+  "windowsVersion": "1.2.21", "windowsCode": 21,
+  "androidVersion": "1.2.18", "androidCode": 18,
+  "notes": "New Year 3X gems, half-price shop, new skins, Windows version, Android + Windows download buttons, Google sign-in cloud save, auto-update check.",
+  "androidUrl": "https://play.google.com/store/apps/details?id=com.blockbazaar.puzzle",
+  "windowsUrl": "https://faiq2207.github.io/block-bazaar/windows/Block-Puzzle-Brain-Blast-Windows.html",
+  "webUrl": "https://faiq2207.github.io/block-bazaar/",
+  "googleClientId": "",
+  "firebaseApiKey": "",
+  "updated": "2026-12-27"
+}
